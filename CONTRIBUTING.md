@@ -21,7 +21,7 @@ bun run package
 
 Use `bun run dev` for the Vue editor and `bun start` to serve the last build on port 8795. Keep browser, relay, tool and test sources in TypeScript. Use `<script setup lang="ts">` in Vue files. Vize compiles the templates and WindRust reads their literal utility classes. The NodeNext SDK imports use the emitted module extensions so consumers can load type declarations and ESM without a bundler.
 
-Run `bun run fmt` to apply Oxfmt and rustfmt. Run `bun run lint` for Oxlint and Clippy. The combined `bun run check` verifies formatting, lint, the WASM build, Vue and TypeScript types using vue-tsc and Vize, and Bun unit tests. The browser tests use `build/web/`. Rebuild after editing sources.
+Run `bun run fmt` to apply Oxfmt and rustfmt. Run `bun run lint` for Oxlint and Clippy. The combined `bun run check` verifies formatting, lint, the WASM build, Vue and TypeScript types using vue-tsc and Vize, and Bun unit tests. Rebuild after editing sources. The browser tests exercise `build/web/` and run `bun run test:dev` against Vite to check the editor and OBS relay without optional media.
 
 The package check installs the actual tarball into a temporary project, compiles a TypeScript consumer, opens the included editor and reads a pixel from the WebGL output. Cargo verifies the native archive. Both archives and their SHA-256 checksums are written to `dist/`. Use a clean checkout for distribution. The CI workflow uploads only the archives and checksums.
 

@@ -1,6 +1,7 @@
 import { createOutput } from "./node/obs.ts";
 import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
+import { createRequire } from "node:module";
 import { defineConfig, type Plugin } from "vite";
 import vize from "@vizejs/vite-plugin";
 import { createBundledWasmCompiler } from "@windrust/wasm";
@@ -16,7 +17,7 @@ function windrust(): Plugin {
     },
     async load(name) {
       if (name !== id) return;
-      const binary = new URL(import.meta.resolve("@windrust/wasm/module.wasm"));
+      const binary = createRequire(import.meta.url).resolve("@windrust/wasm/module.wasm");
       const compiler = await createBundledWasmCompiler({ moduleSource: await readFile(binary) });
       try {
         const files = await readdir("web/ui", { recursive: true });
@@ -75,6 +76,8 @@ function localOutput(): Plugin {
 
 export default defineConfig({
   root: "web",
+  // Missing optional catalogs must be 404s, even on a fresh development checkout.
+  appType: "mpa",
   base: "./",
   publicDir: false,
   plugins: [windrust(), vize(), localOutput()],

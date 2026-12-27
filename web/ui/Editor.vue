@@ -51,6 +51,7 @@ const sources = [
   { id: "camera", title: "Camera" },
 ] as const;
 const anchors = ["Face center", "Forehead", "Eyes", "Nose", "Mouth", "Chin"];
+const packageCount = computed(() => state.packages.filter((p) => p.id !== "LUTs").length);
 const playLabel = computed(() => (state.paused ? "Play" : "Pause"));
 function scrub(e: Event) {
   seek((e.target as HTMLInputElement).valueAsNumber);
@@ -276,7 +277,7 @@ const vThumbnail = {
       </div>
       <button id="browse" @click="openLibrary">
         <Icon name="grid" />Studio library<span class="flex-1"></span
-        ><span id="count">{{ state.packages.length }}</span>
+        ><span id="count">{{ packageCount }} packages</span>
       </button>
     </aside>
   </main>

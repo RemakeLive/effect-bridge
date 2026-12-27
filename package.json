@@ -60,7 +60,8 @@
     "test:assets": "bun run test:sdk --gifts && bun run test:gifts && bun run test:motion && bun run test:turns && bun run test:relay",
     "test:package": "bun scripts/check-package.ts",
     "package": "bun run build && bun scripts/package.ts",
-    "test:browser": "bun run test:sdk && bun tests/browser.ts"
+    "test:dev": "bun tests/dev.ts",
+    "test:browser": "bun run test:sdk && bun tests/browser.ts && bun run test:dev"
   },
   "dependencies": {
     "ws": "8.23.4"

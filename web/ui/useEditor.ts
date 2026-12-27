@@ -141,6 +141,7 @@ export function useEditor() {
     recorder: MediaRecorder | null = null,
     relay: ReturnType<typeof publish> | null = null;
   let layerVersion = 0,
+    backgroundVersion = 0,
     sourceVersion = 0,
     timerStarted = false,
     timed = false,
@@ -198,7 +199,7 @@ export function useEditor() {
         if (asset)
           image(url(asset))
             .then((img) => {
-              if (previousFoundation === index) uploadLut("foundation", img);
+              if (!disposed && previousFoundation === index) uploadLut("foundation", img);
             })
             .catch(report);
         else report("Import the Studio foundation filters to use these tones.");
@@ -288,7 +289,7 @@ export function useEditor() {
     };
   }
   async function playGift(event: unknown, preview = false): Promise<boolean> {
-    if (typeof event !== "object" || event === null) return false;
+    if (disposed || typeof event !== "object" || event === null) return false;
     const input = event as Record<string, unknown>;
     if (input?.type === "gift" || input?.normalized) return playSignerGift(input);
     const { type, id, effectId, path } = input;
@@ -310,7 +311,7 @@ export function useEditor() {
       const selected = new URLSearchParams(location.search).get("source");
       await change(selected === "portrait" ? "portrait" : "motion");
     }
-    if (!(await setLayer(gift, null, false, "Gifts"))) return false;
+    if (disposed || !(await setLayer(gift, null, false, "Gifts"))) return false;
     if (!gift.anchor && !gift.giftType) {
       params.followFace = 1;
       params.faceAnchor = 2;
@@ -364,7 +365,12 @@ export function useEditor() {
     pick(
       selectMedia,
       run(async (file: File) => {
+        const version = ++backgroundVersion;
         const bg = await media(file, file.type.startsWith("video"));
+        if (disposed || version !== backgroundVersion) {
+          bg.close();
+          return;
+        }
         background?.close();
         background = bg;
         rendererHost.upload("background", bg.el);
@@ -411,6 +417,7 @@ export function useEditor() {
     show();
   }
   function removeBackground() {
+    ++backgroundVersion;
     background?.close();
     background = null;
     rendererHost.upload("background", null);
@@ -440,13 +447,14 @@ export function useEditor() {
         file || url(asset!),
         file ? file.type.startsWith("video") : asset!.kind === "video",
       );
-    if (version !== layerVersion) {
+    if (disposed || version !== layerVersion) {
       next.close?.();
       return false;
     }
     layer?.close?.();
     layer = { ...next, asset, name: asset?.name ?? file!.name };
     previousFrame = null;
+    state.frame = 0;
     timed = false;
     layerStart = performance.now();
     rendererHost.upload("sticker", layer.el);
@@ -472,6 +480,7 @@ export function useEditor() {
     return true;
   }
   function setGrade(asset: Grade | null, img: HTMLImageElement | null, restore = false) {
+    if (disposed) return;
     uploadLut("grade", img);
     state.grade = asset;
     if (!restore) params.lut = asset ? 1 : 0;
@@ -561,10 +570,10 @@ export function useEditor() {
   }
 
   function playback() {
-    if (video()) {
-      if (state.paused) video()?.pause();
-      else video()?.play().catch(report);
-    }
+    const current = video();
+    if (!current) return;
+    if (state.paused) current.pause();
+    else current.play().catch(report);
   }
   async function change(kind: Source, file?: File) {
     if (recorder) throw Error("Stop recording before switching inputs.");
@@ -581,7 +590,7 @@ export function useEditor() {
         true,
       );
     if (kind === "file" && file) next = await media(file, file.type.startsWith("video"));
-    if (version !== sourceVersion || recorder) {
+    if (disposed || version !== sourceVersion || recorder) {
       next?.close();
       return;
     }
@@ -747,7 +756,9 @@ export function useEditor() {
     const clear = assets.find((a) => a.name === "clear_filter");
     if (clear)
       image(url(clear))
-        .then((img) => uploadLut("clearSkin", img))
+        .then((img) => {
+          if (!disposed) uploadLut("clearSkin", img);
+        })
         .catch(report);
     window.effectBridge = Object.freeze<Window["effectBridge"]>({
       gifts: gifts.map(({ id, name, giftType, effectId, coins }) => ({
@@ -768,6 +779,7 @@ export function useEditor() {
     apply();
     show();
     await buildStrip();
+    if (disposed) return;
     const previewId = new URLSearchParams(location.search).get("gifts");
     if (previewId !== null) {
       const item = choices.find(
@@ -780,6 +792,7 @@ export function useEditor() {
       if (!item) report("This effect is not in the local gift library.");
       else await playGift({ id: item.id }, true);
     }
+    if (disposed) return;
     listenForGifts();
     last = performance.now();
     function tick(time: number) {
