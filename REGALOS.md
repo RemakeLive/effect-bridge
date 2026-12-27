@@ -1,10 +1,14 @@
 # Regalos de TikTok LIVE en Effect Bridge
 
-[Abre el editor web](https://remakelive.github.io/effect-bridge/) y pulsa **Track head turns** para ver la malla facial en movimiento. El vídeo se procesa en tu navegador. El seguimiento y la segmentación descargan sus modelos de Google al activarse. Para reproducir regalos o conectar OBS, usa la instalación local.
+[Abre el editor web](https://remakelive.github.io/effect-bridge/). **Head turns** muestra a una persona que gira la cabeza. Debajo del vídeo puedes elegir [Heart Me](https://remakelive.github.io/effect-bridge/?gifts=7934) o [Cap](https://remakelive.github.io/effect-bridge/?gifts=6104) para probar el seguimiento facial, [Money Gun](https://remakelive.github.io/effect-bridge/?gifts=7168) para ver una animación sobre la pantalla o [Rose](https://remakelive.github.io/effect-bridge/?gifts=5655) para mostrar el icono. Cada selección reemplaza el regalo anterior.
 
-[Probar Heart Me](http://127.0.0.1:8795/?gifts=7934) · [Probar la gorra](http://127.0.0.1:8795/?gifts=6104) · [Probar el sombrero y bigote](http://127.0.0.1:8795/?gifts=6427)
+Activa **Face → Landmarks · preview only** para ver la malla. En **Settings**, mueve la animación de Heart Me a **66 / 95** para ver cómo sigue la frente aunque el corazón quede congelado. **Play once** inicia el evento, **Loop** vuelve a la vista continua y **Clear** retira el regalo.
 
-## Preparar el editor
+El navegador precarga cuatro iconos y tres paquetes desde el CDN de TikTok. Verifica el tamaño y el SHA-256 de cada descarga. Si alguna falla, pulsa **Retry** o sigue editando con los regalos disponibles. El seguimiento y la segmentación descargan sus modelos de Google al activarse. Tu vídeo se procesa en el navegador.
+
+## Preparar el editor local
+
+La instalación local añade [Hat and Mustache](http://127.0.0.1:8795/?gifts=6427), el directorio de regalos, la biblioteca de Studio y la salida de OBS.
 
 Utiliza Bun 1.4.4, Rust 1.100+ y wasm-pack 0.15.0. Sigue los [pasos de instalación](docs/editor.md#run-locally) para preparar el destino WASM. Desde la raíz del repositorio, ejecuta los comandos en orden.
 
@@ -20,7 +24,7 @@ Abre el editor en [127.0.0.1:8795](http://127.0.0.1:8795/). Antes de iniciar el 
 
 Para modificar los componentes Vue 3 con TypeScript, usa `bun run dev` y abre la URL que muestra Vite. Vize compila los componentes y WindRust genera los estilos de las clases de utilidad. Para trabajar con la salida de OBS, usa el servidor de `bun start`.
 
-## Ver el seguimiento y la animación por separado
+## Ver el seguimiento y la animación por separado en local
 
 1. Abre uno de los regalos. **Head turns** reproduce en bucle un vídeo de 8,5 segundos con giros reales a ambos lados. **Portrait** deja una imagen fija. También puedes usar **Camera** u **Open media**.
 2. En **Gifts**, activa **Landmarks · preview only** para ver los 478 puntos del rostro. El indicador **Yaw** bajo el vídeo estima el giro horizontal de la cabeza en grados. La malla y el indicador quedan fuera de la grabación y de OBS.

@@ -58,7 +58,10 @@ export interface GiftScene {
 let shared: GiftScene | undefined;
 const defaultDirectory = "./live-gifts/";
 
-export function createScene(root = new URL(defaultDirectory, import.meta.url).href): GiftScene {
+export function createScene(
+  root = new URL(defaultDirectory, import.meta.url).href,
+  resolveFile: (name: string) => string = (name) => root + name,
+): GiftScene {
   // Reuse one context and cache the five static geometry buffers across events.
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 768;
@@ -103,8 +106,8 @@ export function createScene(root = new URL(defaultDirectory, import.meta.url).hr
   async function load(name: string) {
     const depth = name.endsWith("-occluder");
     const [response, tex] = await Promise.all([
-      fetch(root + name + ".bin"),
-      depth ? null : image(root + name + (name === "cap" ? ".jpg" : ".png")),
+      fetch(resolveFile(name + ".bin")),
+      depth ? null : image(resolveFile(name + (name === "cap" ? ".jpg" : ".png"))),
     ]);
     if (!response.ok) throw Error("Missing " + name + " mesh. Prepare media with bun run gifts.");
     const data = await response.arrayBuffer();

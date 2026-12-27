@@ -27,9 +27,13 @@ The package check installs the actual tarball into a temporary project, compiles
 
 ## Public editor
 
-`bun run build:pages` creates the static editor in `build/pages/`. It uses the locked MediaPipe runtime, Rust WASM and the two included sample files. The staging script checks the entire inventory and rejects unexpected files and links. Local catalogs, Studio packages, downloaded models, gifts and OBS endpoints stay out of this build.
+`bun run build:pages` builds [Studio.vue](web/ui/Studio.vue) into `build/pages/` with the MediaPipe runtime, Rust WASM, sample media and license notices. The staging script checks the entire inventory and rejects unexpected files and links. Keep downloaded gift media, models and Studio packages out of the artifact. The [browser loader](web/ui/hosted-gifts.ts) verifies the four pinned previews at runtime.
 
-Run `bun run test:pages` to serve that folder under `/effect-bridge/` and check mobile and desktop layouts in Chromium. Use `bun run test:pages --tracking` to test the face mesh with the pinned model from Google. Append the deployed URL with its trailing slash to check the public site. CI checks the static build on pull requests. Successful builds on `main` deploy through the `github-pages` environment.
+- `bun run test:pages` serves the build under `/effect-bridge/` in Chromium. It checks mobile and desktop layouts, controls and the error shown when the TikTok CDN is blocked. This is the default CI check and needs no external media.
+- `bun run test:pages --tracking` fetches the two pinned Google models to check the face mesh and segmentation.
+- `bun run test:pages --gifts` allows the four icons, three archives and face model. It checks preloading, visible pixels on transparent output and replacement of the active gift.
+
+Combine the flags and append a project URL with its trailing slash to test a deployment, e.g. `bun run test:pages --tracking --gifts https://remakelive.github.io/effect-bridge/`. Successful builds on `main` deploy through the `github-pages` environment.
 
 ## Optional coverage
 

@@ -24,7 +24,7 @@ function current(row: Exclude<Control, string>) {
         @input="update(row[0], $event)"
       />
       <template v-else>
-        <output>{{ current(row) }}</output>
+        <output>{{ Number(current(row).toFixed(2)) }}</output>
         <input
           type="range"
           :data-key="row[0]"

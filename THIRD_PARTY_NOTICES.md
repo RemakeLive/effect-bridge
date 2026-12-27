@@ -9,7 +9,9 @@ The MIT license in this repository covers the original Effect Bridge code. Third
 
 ## GitHub Pages demo
 
-The public editor includes the [Vue runtime](https://github.com/vuejs/core) under MIT and the [MediaPipe Tasks Vision runtime](https://github.com/google-ai-edge/mediapipe) under the [MediaPipe license](https://github.com/RemakeLive/effect-bridge/blob/main/LICENSES/MediaPipe.txt). The demo includes their notices at `notices.txt`. It requests model files directly from Google when a tracking or segmentation control needs them. The local installer and the web editor verify the same SHA-256 digests. The hosted demo sends no camera frames or selected media to the model host.
+The public editor includes the [Vue runtime](https://github.com/vuejs/core) under MIT and the [MediaPipe Tasks Vision runtime](https://github.com/google-ai-edge/mediapipe) under the [MediaPipe license](https://github.com/RemakeLive/effect-bridge/blob/main/LICENSES/MediaPipe.txt). It uses [fflate](https://github.com/101arrowz/fflate) (copyright 2023 Arjun Barrett, MIT) to unpack selected resources. The embedded [Figtree](https://github.com/erikdkennedy/figtree) font is copyright 2022 The Figtree Project Authors and distributed under the [SIL Open Font License 1.1](https://github.com/RemakeLive/effect-bridge/blob/main/web/ui/figtree/OFL.txt). The published [notices.txt](https://remakelive.github.io/effect-bridge/notices.txt) includes these licenses.
+
+On page load the browser requests four gift icons and three archives directly from TikTok’s CDN. Face tracking and segmentation request model files from Google when enabled. The browser verifies the same SHA-256 digests as the local installers. Camera frames and selected media stay in the browser. The Pages artifact excludes the TikTok media and Google model files.
 
 ## Optional downloads
 
