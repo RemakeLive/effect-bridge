@@ -65,7 +65,15 @@ async function checkGifts(page: Page) {
     assert.equal(await page.locator("#monitor [data-gift][aria-pressed=true]").count(), 1);
     const status = id === 7934 || id === 6104 ? "Face tracked" : "WebGL 2";
     await page.locator("#status").filter({ hasText: status }).waitFor({ timeout: 90000 });
+    await checkLayout(page, 320);
+    await checkLayout(page, 390);
+    await checkLayout(page, 1440);
     if (id === 7934) {
+      const frame = page.getByLabel("Animation frame");
+      await frame.fill("65");
+      await page.getByLabel("Resume animation").waitFor();
+      assert.equal(await page.locator(".frames output").innerText(), "66 / 95");
+      await page.getByLabel("Resume animation").click();
       const overlay = page.locator('[data-key="overlayOnly"]');
       if (!(await overlay.isVisible())) await page.locator("#giftSettings").click();
       await overlay.check();
