@@ -74,7 +74,7 @@ function localOutput(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root: "web",
   // Missing optional catalogs must be 404s, even on a fresh development checkout.
   appType: "mpa",
@@ -83,14 +83,16 @@ export default defineConfig({
   plugins: [windrust(), vize(), localOutput()],
   server: { host: "127.0.0.1", cors: false, strictPort: true },
   build: {
-    outDir: resolve("build/web"),
-    emptyOutDir: false,
+    outDir: resolve(mode === "pages" ? "build/pages" : "build/web"),
+    emptyOutDir: mode === "pages",
     rolldownOptions: {
       // The SDK and Vue editor share the generated wasm-bindgen loader and its single binary.
       external: ["./pkg/effect_bridge.js"],
-      input: ["index", "parallel", "obs"].map((page) => resolve("web", page + ".html")),
+      input: (mode === "pages" ? ["index"] : ["index", "parallel", "obs"]).map((page) =>
+        resolve("web", page + ".html"),
+      ),
       // Keep import.meta.url beside the local live-gifts and vendor directories.
       output: { entryFileNames: "app-[name]-[hash].js", chunkFileNames: "app-[name]-[hash].js" },
     },
   },
-});
+}));

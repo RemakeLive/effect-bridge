@@ -5,7 +5,7 @@
 
 Apply effects to video frames in Rust or in a browser. Track a face, play a LIVE gift and send transparent video to OBS. The editor and SDK share a Rust frame planner and a WebGL 2 renderer. Processing stays on your machine.
 
-[Browser SDK](docs/web-sdk.md) · [Native Rust](docs/native.md) · [Bun, Node and LIVE](docs/live.md) · [Editor and OBS](docs/editor.md) · [Guía en español](REGALOS.md)
+[**Open the web editor**](https://remakelive.github.io/effect-bridge/) · [Browser SDK](docs/web-sdk.md) · [Native Rust](docs/native.md) · [Bun, Node and LIVE](docs/live.md) · [Editor and OBS](docs/editor.md) · [Guía en español](REGALOS.md)
 
 | Entry point                      | Use it for                                                                          | Runtime                              |
 | -------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------ |
@@ -14,6 +14,8 @@ Apply effects to video frames in Rust or in a browser. Track a face, play a LIVE
 | `@remakelive/effect-bridge/node` | Serve the editor and connect an existing gift emitter to a local session            | Bun 1.4.4 or Node 22+                |
 
 ## Try the editor
+
+[Try it in the browser](https://remakelive.github.io/effect-bridge/). Choose **Track head turns** to see the face mesh, or open your own video and adjust the effects. Your media stays in the browser. Tracking and segmentation fetch verified models from Google when enabled. Run the local editor below for gifts, the Studio library and the OBS relay.
 
 Use Rust 1.100+, Bun 1.4.4 and Node 22+ for the build tools. From the repository root, run the following commands.
 

@@ -1,5 +1,7 @@
 # Regalos de TikTok LIVE en Effect Bridge
 
+[Abre el editor web](https://remakelive.github.io/effect-bridge/) y pulsa **Track head turns** para ver la malla facial en movimiento. El vídeo se procesa en tu navegador. El seguimiento y la segmentación descargan sus modelos de Google al activarse. Para reproducir regalos o conectar OBS, usa la instalación local.
+
 [Probar Heart Me](http://127.0.0.1:8795/?gifts=7934) · [Probar la gorra](http://127.0.0.1:8795/?gifts=6104) · [Probar el sombrero y bigote](http://127.0.0.1:8795/?gifts=6427)
 
 ## Preparar el editor

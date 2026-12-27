@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Published a browser-only editor on GitHub Pages with on-demand face tracking and segmentation.
 - Migrated the SDK, host, installers, exports and tests to strict TypeScript and Bun.
 - Compiled the Vue editor and parallel gift demo with Vite, Vize and WindRust.
 - Added an optional `assetsRoot` for local media alongside the packaged editor.
