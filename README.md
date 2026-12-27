@@ -37,6 +37,8 @@ Open [the editor](http://127.0.0.1:8795/). Try **Open media** and adjust saturat
 | Money Gun        |    7168 |      7839 | Video with a separate alpha mask            |
 | Hat and Mustache |    6427 |     90250 | Tracked hat, mustache and head occlusion    |
 
+Use **Gifts → Directory** to [search by gift, effect or variant](http://127.0.0.1:8795/directory.html). The [regional snapshot and sources](docs/gifts/README.md) cover 893 unique gifts. A listed effect is a metadata reference. Only the five gifts above have local previews.
+
 The optional installers verify downloads against pinned hashes. The packages exclude TikTok media, Studio caches and MediaPipe models. See [asset sources and attribution](THIRD_PARTY_NOTICES.md).
 
 ## Rust

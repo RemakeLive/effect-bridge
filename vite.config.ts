@@ -88,8 +88,8 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       // The SDK and Vue editor share the generated wasm-bindgen loader and its single binary.
       external: ["./pkg/effect_bridge.js"],
-      input: (mode === "pages" ? ["index"] : ["index", "parallel", "obs"]).map((page) =>
-        resolve("web", page + ".html"),
+      input: (mode === "pages" ? ["index"] : ["index", "parallel", "directory", "obs"]).map(
+        (page) => resolve("web", page + ".html"),
       ),
       // Keep import.meta.url beside the local live-gifts and vendor directories.
       output: { entryFileNames: "app-[name]-[hash].js", chunkFileNames: "app-[name]-[hash].js" },

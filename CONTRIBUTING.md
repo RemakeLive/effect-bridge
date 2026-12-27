@@ -35,6 +35,7 @@ Run `bun run test:pages` to serve that folder under `/effect-bridge/` and check 
 
 - Run `bun run models` and `bun run gifts` to install pinned assets for the local renderer. Use `bun run test:assets` for gift playback, real head turns, transparent pixels, expiry and relay checks. Run `bun run test:tracking web/portrait.jpg` for segmentation.
 - Run `bun run test:signer` to replay offline protobuf fixtures with a pinned checkout of the upstream decoder. This needs Git and Cargo and downloads source dependencies on first use.
+- Use [the directory guide](docs/gifts/README.md) to refresh and verify metadata. Run `bun run test:directory` without media, then `bun run test:burst` with models and gifts installed to compare the two slot policies.
 - Use `bun run import` and `bun run test:library` only with an available Studio installation or a user-supplied package. See the [editor guide](docs/editor.md).
 - For a manual LIVE test, record versions, timings and outcomes. Do not post credentials, editor links containing session tokens, usernames, account databases, raw event dumps, imported media or downloaded packages.
 

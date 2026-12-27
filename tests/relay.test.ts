@@ -56,6 +56,9 @@ test("camelCase and snake_case events preserve only routing metadata", () => {
     heart,
   );
   assert.equal(giftMessage({ ...heart, duration: "99999999999999999999" })?.duration, 60000);
+  const unresolved = giftMessage({ ...heart, color_id: "1", color_effect_id: "2996" });
+  assert.equal(unresolved?.colorId, "1");
+  assert.equal(resolveSignerGift(unresolved, gifts), null);
   const variant = giftMessage({ ...heart, colorEffectId: "9007199254740993" });
   assert.equal(variant?.colorEffectId, "9007199254740993");
   assert.equal(resolveSignerGift(variant, gifts), null);
@@ -77,6 +80,7 @@ test("invalid identifiers, history and unsupported compositions never reach view
     { ...heart, giftType: "22" },
     { ...heart, primaryEffectId: "https://example.com/" },
     { ...heart, colorEffectId: {} },
+    { ...heart, colorId: {} },
     { ...heart, giftEffect: { prefabAssetIdCount: 1 } },
     { ...heart, asset_bundle: { prefab_effect_ids: ["1"] } },
   ])

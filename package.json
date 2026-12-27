@@ -48,6 +48,9 @@
     "test:motion": "bun tests/motion.ts web/portrait.jpg",
     "test:gifts": "bun tests/gifts.ts",
     "test:signer": "bun test ./tests/signer-routing.test.ts && bun tests/signer.ts",
+    "catalog": "bun scripts/gift-directory.ts",
+    "test:directory": "bun tests/directory.ts",
+    "test:burst": "bun tests/parallel-load.ts",
     "test:rea": "bun scripts/check-studio.ts",
     "gifts": "bun scripts/setup-gifts.ts",
     "test:turns": "bun tests/head-turns.ts",
@@ -63,7 +66,7 @@
     "test:package": "bun scripts/check-package.ts",
     "package": "bun run build && bun scripts/package.ts",
     "test:dev": "bun tests/dev.ts",
-    "test:browser": "bun run test:sdk && bun tests/browser.ts && bun run test:dev"
+    "test:browser": "bun run test:sdk && bun tests/browser.ts && bun run test:directory && bun run test:dev"
   },
   "dependencies": {
     "ws": "8.23.4"

@@ -142,10 +142,12 @@ export function replayHeartMe(fx: EffectBridge): Promise<boolean> {
 }
 ```
 
-The adapter accepts camelCase and snake_case fields, including the `normalized` envelope. Preserve identifiers as decimal strings. Events select installed resources. Sender names and event-provided media URLs are unnecessary. Personalized prefab bundles cannot be played from the five standard packages.
+The adapter accepts camelCase and snake_case fields, including the `normalized` envelope. Preserve identifiers as decimal strings. Events select installed resources. Sender names and event-provided media URLs are unnecessary. Personalized prefab bundles cannot be played from the five standard packages. If a nonzero `colorId` has no effect ID or resolves to the primary effect, the adapter skips the event. The signer can return the primary ID when a color lookup fails. None of the installed gifts has a verified same-ID color choice.
 
 Call `fx.dispose()` when unmounting. It detaches listeners and releases owned models, video playback, GPU resources and WASM state. Disposal is idempotent. The application still owns the source, camera tracks and animation loop.
 
 ## Verify
 
-From the checkout, run `bun run build` and `bunx playwright install chromium` before `bun run test:sdk`. The offline fixture checks the exact RGBA result of two overlapping layers. With models and gifts installed, run `bun run test:sdk --gifts` to exercise all five gifts, event routing, tracking loss, rapid repeats, independent expiry and the Vue demo's controls. The SDK tests start on a separate page without the editor's DOM.
+From the checkout, run `bun run build` and `bunx playwright install chromium` before `bun run test:sdk`. The offline fixture checks the exact RGBA result of two overlapping layers. With models and gifts installed, run `bun run test:sdk --gifts` to exercise all five gifts, event routing, tracking loss, rapid repeats, independent expiry and the Vue demo's controls. All six installed face and screen combinations are exercised. The SDK tests start on a separate page without the editor's DOM.
+
+Run `bun run test:burst` with the same assets to compare replacement and parallel playback. The probe sends Cap with 24 Rose requests, followed by Heart Me and Money Gun over the head-turn clip. It also checks expiry and disposal. `target/parallel-load.json` reports synchronous render times, paired frames, source timestamps without a render, Chromium video drops and sampled JavaScript heap. Frame counters may overlap. Heap samples exclude native, WASM linear memory and GPU allocations. These synthetic timings describe this browser and machine only.

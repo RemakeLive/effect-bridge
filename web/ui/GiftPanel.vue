@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { giftFiles } from "../gifts.ts";
 import { progress } from "../controls.ts";
+import { hosted } from "./pages.ts";
 import type { LiveGift } from "../catalog.ts";
 
 const props = defineProps<{
@@ -33,6 +34,7 @@ function seek(e: Event) {
   <p v-if="!gifts.length" class="hint">Run bun run gifts to install the TikTok LIVE gift assets.</p>
   <div class="bar giftTitle justify-between">
     <h3>Gift animations</h3>
+    <a v-if="!hosted" href="./directory.html">Directory</a>
     <button @click="emit('replay')">Replay signer JSON</button>
   </div>
   <div class="gifts grid grid-cols-2">
@@ -92,3 +94,13 @@ function seek(e: Event) {
     </p>
   </details>
 </template>
+
+<style scoped>
+.giftTitle {
+  flex-wrap: wrap;
+}
+.giftTitle a {
+  color: var(--mint);
+  font-size: 12px;
+}
+</style>

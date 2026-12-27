@@ -134,6 +134,31 @@ export async function testParallel(page: Page, withGifts: boolean) {
     fx.stopGift("screen");
     const stale = await burst(true);
     const after = draw(10100);
+    // Both event formats and every installed pair. An alternate Heart Me
+    // reference from the gift panel must leave both active slots untouched.
+    const pairs = [];
+    let time = 11000;
+    for (const face of ["6104", "6427", "7934"]) {
+      for (const screen of ["5655", "7168"]) {
+        const accepted = await Promise.all([
+          fx.playSignerGift({ type: "gift", gift_id: face, gift_type: "4" }),
+          fx.playSignerGift({ type: "gift", giftId: screen }),
+        ]);
+        if (!accepted.every(Boolean)) throw Error("Pair rejected");
+        const alternate = await fx.playSignerGift({
+          type: "gift",
+          giftId: "7934",
+          giftType: 4,
+          primaryEffectId: "20019",
+        });
+        if (alternate) throw Error("Unsupported alternate replaced the active gift");
+        const frame = draw(time);
+        if (frame.giftIds?.face !== face || frame.giftIds.screen !== screen)
+          throw Error("Wrong active pair");
+        pairs.push([face, screen]);
+        time += 100;
+      }
+    }
     const pending = fx.playGift(5655);
     fx.dispose();
     return {
@@ -152,6 +177,7 @@ export async function testParallel(page: Page, withGifts: boolean) {
       latest,
       stale,
       after,
+      pairs,
       disposed: await pending,
     };
   });
@@ -172,9 +198,10 @@ export async function testParallel(page: Page, withGifts: boolean) {
   assert.deepEqual(states.latest, { count: 2, accepted: 1, latest: true });
   assert.deepEqual(states.stale, { count: 1, accepted: 0, latest: false });
   assert.equal(states.after.total, 0);
+  assert.equal(states.pairs.length, 6);
   assert.equal(states.disposed, false);
   console.log(
-    "Simultaneous face and screen gifts, expiry, replacement, repeated events and cancellation passed.",
+    "All six installed face and screen pairs, expiry, replacement, repeated events and cancellation passed.",
   );
   await testParallelControls(page);
 }
