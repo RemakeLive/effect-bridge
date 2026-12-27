@@ -1,29 +1,33 @@
 # Editor, OBS and offline export
 
-[Library overview](../README.md) · [Browser SDK](web-sdk.md) · [Node host](live.md)
+[Library overview](../README.md) · [Browser SDK](web-sdk.md) · [LIVE relay](live.md)
 
 ## Run locally
 
-If this checkout already has `web/pkg`, `web/vendor`, `web/library` and `node_modules`, run `npm start` here and open [the editor](http://127.0.0.1:8795/). The server binds to IPv4 loopback. Set `PORT` to choose another port.
-
-For a fresh checkout, use Rust 1.100+, wasm-pack, Node 22+ with npm and a WebGL 2 browser. For the LIVE gifts installer, use Python 3.10+ with its standard library. For offline MP4 export and the integration tests, install FFmpeg with ffprobe and Playwright Chromium.
+Use Rust 1.100+, wasm-pack 0.15.0, Bun 1.4.4 and a WebGL 2 browser. Run these commands from the repository root. Model and gift setup is optional for a color-only session.
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install wasm-pack --locked --version 0.15.0  # skip if already installed
-npm ci
-npm run build
-npm run models
-npm run gifts
-npm run import  # optional, for a local Studio cache
-npx playwright install chromium
-npm start
+cargo install wasm-pack --locked --version 0.15.0
+bun install --frozen-lockfile
+bun run build
+bun run models
+bun run gifts
+bun start
 ```
 
-- `npm run models` copies the pinned MediaPipe runtime and downloads two checksum-verified Google model files. After setup, inference runs locally. Omit this step for color and untracked overlays.
-- `npm run gifts` downloads five catalog icons and four checksum-verified TikTok archives in [the pinned gift list](../web/tiktok-gifts.json). It prepares the browser assets in the ignored `web/live-gifts/` directory. Keep these files local. No Studio installation or account is necessary for these five gifts. The Head turns sample and Money Gun require H.264 playback in the editor.
-- `npm run import` scans the 1.42.0 Wine installation under `$WINEPREFIX` or `~/.wine` and the current user's Studio effect cache. Repeat it after adding packages. Without Studio, skip this step and load your own media or tiled PNG LUTs.
-- To supply your own roots, use `npm run import -- "/path/to/resources/app/assets" "/path/to/effect/effect" "/path/to/unpacked/gift"`. Pass all roots in one command. The importer replaces the catalog and retains previously generated media. Use `--out DIR` for a separate catalog. ZIPs must first be unpacked.
+Open [the editor](http://127.0.0.1:8795/). The server binds to IPv4 loopback. Set `PORT` to choose another port. Run `bun run build` again after changing the SDK, Rust code or editor sources, before starting the server or running browser tests. The build writes the editor and ESM modules to `build/web/` and the host entry to `build/node/`.
+
+For UI development, `bun run dev` builds the Rust WASM and starts Vite with hot updates. Open the URL printed by Vite. The editor and the [parallel demo](../web/ui/Parallel.vue) use Vue 3 components with TypeScript, Vize compilation and WindRust utilities. The [Vite plugin](../vite.config.ts) generates CSS from literal template classes. The Vite server and `bun start` share the local OBS WebSocket relay. Use [the LIVE example](live.md) for a host that sends gift events.
+
+### Optional assets
+
+The loopback server reads prepared assets from `web/`. Reload the editor after installing or importing assets. Updating media alone requires no rebuild.
+
+- `bun run models` copies the pinned MediaPipe runtime and downloads two checksum-verified Google model files. After setup, inference runs locally. Omit this step for color and untracked overlays.
+- `bun run gifts` downloads five catalog icons and four checksum-verified TikTok archives in [the pinned gift list](../web/tiktok-gifts.json). It prepares the browser assets in the ignored `web/live-gifts/` directory. Keep these files local. No Studio installation or account is necessary for these five gifts. The Head turns sample and Money Gun require H.264 playback in the editor.
+- `bun run import` scans the 1.42.0 Wine installation under `$WINEPREFIX` or `~/.wine` and the current user's Studio effect cache. Repeat it after adding packages. Without Studio, skip this step and load your own media or tiled PNG LUTs.
+- To supply your own roots, use `bun run import "/path/to/resources/app/assets" "/path/to/effect/effect" "/path/to/unpacked/gift"`. Pass all roots in one command. The importer replaces the catalog and retains previously generated media. Use `--out DIR` for a separate catalog. ZIPs must first be unpacked.
 - Imported media stays under the ignored `web/library/` directory. Use only media you have permission to use. Keep this directory local. The importer skips scripts, model binaries and shader programs. It strips PNG ancillary metadata, converts supported still images to PNG and copies videos as supplied. The original installation is read-only to this workflow.
 
 ## Edit a video
@@ -44,17 +48,17 @@ Click a gift for a looping preview. **Pause** and the frame slider in **Gifts** 
 
 The included silent sample `web/head-turns.mp4` is a resized 8.5 s excerpt (00:40–00:48.5 at 12 fps) of [Head pose face detection by Intel IoT DevKit](https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The comparison video crops the excerpt and adds gift layers. Retain the video attribution and indicate changes when sharing.
 
-| Preview | Gift ID | Coins | Type | Primary effect | Source and playback |
-| --- | --- | ---: | ---: | ---: | --- |
-| [Rose](http://127.0.0.1:8795/?gifts=5655) | 5655 | 1 | 1 | 0 | Original tray icon for 1 s. No face effect is listed. |
-| [Heart Me](http://127.0.0.1:8795/?gifts=7934) | 7934 | 1 | 4 | 2996 | 95 original PNG frames at 30 fps. Follows the forehead or plays on screen without a face. The standard event lasts 3 s. |
-| [Cap](http://127.0.0.1:8795/?gifts=6104) | 6104 | 99 | 4 | 24243 | Head-tracked cap, depth mesh and 300 ms fades over 3 s. |
-| [Money Gun](http://127.0.0.1:8795/?gifts=7168) | 7168 | 500 | 2 | 7839 | Original silent H.264 clip. The shader combines its 720 × 1280 color and matte halves. The clip runs for 116 frames at 30 fps, overriding the 1000 ms catalog field. |
-| [Hat and Mustache](http://127.0.0.1:8795/?gifts=6427) | 6427 | 99 | 4 | 90250 | Tan cowboy hat, mustache and head occluder. The first ten updates fade in over the 3 s event. |
+| Preview                                               | Gift ID | Coins | Type | Primary effect | Source and playback                                                                                                                                                  |
+| ----------------------------------------------------- | ------- | ----: | ---: | -------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Rose](http://127.0.0.1:8795/?gifts=5655)             | 5655    |     1 |    1 |              0 | Original tray icon for 1 s. No face effect is listed.                                                                                                                |
+| [Heart Me](http://127.0.0.1:8795/?gifts=7934)         | 7934    |     1 |    4 |           2996 | 95 original PNG frames at 30 fps. Follows the forehead or plays on screen without a face. The standard event lasts 3 s.                                              |
+| [Cap](http://127.0.0.1:8795/?gifts=6104)              | 6104    |    99 |    4 |          24243 | Head-tracked cap, depth mesh and 300 ms fades over 3 s.                                                                                                              |
+| [Money Gun](http://127.0.0.1:8795/?gifts=7168)        | 7168    |   500 |    2 |           7839 | Original silent H.264 clip. The shader combines its 720 × 1280 color and matte halves. The clip runs for 116 frames at 30 fps, overriding the 1000 ms catalog field. |
+| [Hat and Mustache](http://127.0.0.1:8795/?gifts=6427) | 6427    |    99 |    4 |          90250 | Tan cowboy hat, mustache and head occluder. The first ten updates fade in over the 3 s event.                                                                        |
 
 Gift IDs, types and image URLs match the [public gift list](https://raw.githubusercontent.com/antiops/tiktok-trending-data/main/live-gift-details.json). The pinned fields came from [TikTok's web gift catalog](https://webcast.tiktok.com/webcast/gift/list/?aid=1988&app_language=en&device_platform=web&room_id=7300000000000000001). The room parameter is the numeric test value from the signer project. The [Heart Me asset record](https://webcast.tiktokv.com/webcast/assets/effects/?aid=8311&effect_ids=2996&effect_sdk_version=21.7.0&video_types=h264%2Cwebm_480p%2Cwebm_480p_lowfps) and [Studio effect list](https://webcast.tiktokv.com/webcast/assets/effects/?aid=8311&effect_ids=24243%2C90250%2C7839&effect_sdk_version=21.7.0&video_types=h264%2Cwebm_480p%2Cwebm_480p_lowfps) supplied the CDN URLs and package digests. Availability and prices can vary. The installer uses fixed URLs and SHA-256 checks so catalog changes cannot silently substitute a different effect.
 
-[The converter](../scripts/gift-mesh.py) reads positions, indices, normals, UVs and transforms from the two pinned `AmazingFeature` scenes. It copies the original color textures and exports five meshes. [The WebGL renderer](../web/gift-model.js) draws a depth-only head first, followed by the gift meshes. MediaPipe supplies head pose and the Rust/WASM frame plan aligns the layer with the nose and eye line. Local lighting, perspective, tracking, the tray position and the fit of the portrait clip on wide screens may differ from Studio. The editor shows only the Rose icon from the tray. It does not draw sender names or combo counts. The 3D gifts wait for detection and hide if tracking is lost. Heart Me uses the same sequence for its screen fallback. Only one person and one gift layer are active at a time.
+[The converter](../scripts/gift-mesh.ts) reads positions, indices, normals, UVs and transforms from the two pinned `AmazingFeature` scenes. It copies the original color textures and exports five meshes. [The WebGL renderer](../web/gift-model.ts) draws a depth-only head first, followed by the gift meshes. MediaPipe supplies head pose and the Rust/WASM frame plan aligns the layer with the nose and eye line. Local lighting, perspective, tracking, the tray position and the fit of the portrait clip on wide screens may differ from Studio. The editor shows only the Rose icon from the tray. It does not draw sender names or combo counts. The 3D gifts wait for detection and hide if tracking is lost. Heart Me uses the same sequence for its screen fallback. The editor tracks one person and displays one gift at a time. To combine a face gift with a screen gift, try the [parallel demo](http://127.0.0.1:8795/parallel.html) or use the [SDK's parallel mode](web-sdk.md#play-face-and-screen-gifts-together).
 
 For a local PNG, video or Studio sequence, choose **Layer → Open overlay** or **Studio library**, then enable **Attach to face**. Select the anchor and adjust position, width and rotation. With tracking enabled, width and offsets are fractions of the face width, with 0.5 centering each position slider on the chosen anchor. The numeric values of `faceAnchor` are 1 for face center, 2 forehead, 3 eyes, 4 nose, 5 mouth and 6 chin. **Transparent layer only** keeps the background transparent in OBS even when the gift expires. Turn this setting off in **Layer** to show the source again.
 
@@ -68,26 +72,44 @@ For a local PNG, video or Studio sequence, choose **Layer → Open overlay** or 
 
 **Gifts → Replay signer JSON** accepts a normalized event or a full envelope from [RemakeLive/tiktok-signer](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/docs/14-event-contracts.md). A host can call the same adapter. It handles Rust snake_case and JS camelCase, ignores history and rejects conflicting gift types or primary IDs. The adapter never downloads an event-supplied URL or executes package code. Keep large IDs as strings.
 
-```js
-// Each call starts one gift, replacing any current layer.
-await window.effectBridge.playSignerGift({ type: "gift", giftId: "6104", giftType: 4, primaryEffectId: "24243" });
-// The host can also use a local ID from window.effectBridge.gifts.
+In the editor's browser console, run the first call to play Cap. The [typed editor API](../web/editor-api.d.ts) also supports direct local IDs and cancellation.
+
+```ts
+await window.effectBridge.playSignerGift({
+  type: "gift",
+  giftId: "6104",
+  giftType: 4,
+  primaryEffectId: "24243",
+});
+
+// Run these separately to replace the current gift or clear it.
 await window.effectBridge.playGift({ id: "7168" });
 window.effectBridge.stopGift();
 ```
 
-Use `const unbind = window.effectBridge.bindSigner(emitter)` with an existing browser-side emitter that implements `.on("gift", handler)` and `.off("gift", handler)`. Call `unbind()` to detach it. For a Node SDK, forward normalized JSON to the page from the host and call `playSignerGift`. Explicit color effects take precedence over the primary ID. Unsupported personalized prefab bundles are skipped.
+Use `const unbind = window.effectBridge.bindSigner(emitter)` with an existing browser-side emitter that implements `.on("gift", handler)` and `.off("gift", handler)`. Call `unbind()` to detach it. For an existing host process, use the [local gift relay](live.md#use-an-existing-live-connection). Explicit color effects take precedence over the primary ID. Unsupported personalized prefab bundles are skipped.
 
 The [pinned event decoder](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/tiktok-live/src/events.ts#L419-L499) already exposes effect metadata when present. The [tiktok-signer change in PR #28](https://github.com/RemakeLive/tiktok-signer/pull/28) preserves `primaryEffectId` and `duration` in the separate discovery catalog. Playback in this editor works with the original event format.
 
-The optional Studio importer reads four fields from the local `loki_effect` table using `sqlite3 -readonly`. The Wine default locates `data.db` automatically. For other installations, pass `npm run import -- --studio-db /path/to/data.db /path/to/effect/effect /path/to/assets`. The local sample matched 66 rows to 52 cached folders. Camera presets remain in **Studio library**. They have their own effect IDs and stay out of the gift catalog. Explicit type 4 events can still resolve an imported camera layer by effect ID, prefab template ID or package digest.
+The optional Studio importer reads four fields from the local `loki_effect` table using `sqlite3 -readonly`. The Wine default locates `data.db` automatically. For other installations, pass `bun run import --studio-db /path/to/data.db /path/to/effect/effect /path/to/assets`. The local sample matched 66 rows to 52 cached folders. Camera presets remain in **Studio library**. They have their own effect IDs and stay out of the gift catalog. Explicit type 4 events can still resolve an imported camera layer by effect ID, prefab template ID or package digest.
 
 ### Reproduce the local checks
 
-- `npm run test:rea` uses REA 7.1.0 for static analysis of six isolated camera gift handlers from Studio 1.42.0 and three animation/input scripts from the cached Neon Visor package. It uses Acorn to delimit the handlers without executing the bundle. Optional positional paths point to the app root and the visor's AmazingFeature directory. The evidence is under the ignored `target/probes`.
-- `npm run test:signer` needs Git, Cargo, the installed gifts, WASM, models and Playwright Chromium. It checks out the pinned decoder in `target/probes/signer-test`, checks the upstream Rose and unknown gift fixtures, then replays five **synthetic** protobuf messages with the catalog fields. It measures transparent pixels and expiry in the browser. The generated events for **Replay signer JSON** are in `target/probes/events/<giftId>.json`. The corresponding **Load preset** files are in `presets/`.
-- `npm run test:motion` measures movement, scale, roll, loss and reacquisition for a reference marker and both installed models. `npm run test:gifts` checks the five-item grid, hat and mustache placement, transparent output, timer and preset round trip.
-- `npm run test:turns` decodes all 102 Head turns frames, checks detection through both profiles and verifies clearing on empty input. It also tests the independent gift timelines and Heart Me screen fallback.
+Install FFmpeg with ffprobe, then run the following after `bun install --frozen-lockfile`. The browser tests use the built application and create their own loopback servers.
+
+```sh
+bun run build
+bunx playwright install chromium
+bun run check
+bun run test
+```
+
+- `bun run check` verifies formatting, lint, TypeScript, Vue and Vize diagnostics and Bun unit tests. `bun run test` exercises the SDK and editor with a simulated camera and a real WebGL context.
+- After `bun run models` and `bun run gifts`, use `bun run test:assets` to test real installed media, the parallel Vue demo, tracking and relay playback. `bun run test:library` requires `bun run import`.
+- `bun run test:rea` uses REA 7.1.0 for static analysis of six isolated camera gift handlers from Studio 1.42.0 and three animation/input scripts from the cached Neon Visor package. It uses Acorn to delimit the handlers without executing the bundle. Optional positional paths point to the app root and the visor's AmazingFeature directory. The evidence is under the ignored `target/probes`.
+- `bun run test:signer` needs Git, Cargo, the installed gifts, WASM, models and Playwright Chromium. It checks out the pinned decoder in `target/probes/signer-test`, checks the upstream Rose and unknown gift fixtures, then replays five **synthetic** protobuf messages with the catalog fields. It measures transparent pixels and expiry in the browser. The generated events for **Replay signer JSON** are in `target/probes/events/<giftId>.json`. The corresponding **Load preset** files are in `presets/`.
+- `bun run test:motion` measures movement, scale, roll, loss and reacquisition for a reference marker and both installed models. `bun run test:gifts` checks the five-item grid, hat and mustache placement, transparent output, timer and preset round trip.
+- `bun run test:turns` decodes all 102 Head turns frames, checks detection through both profiles and verifies clearing on empty input. It also tests the independent gift timelines and Heart Me screen fallback.
 - The first run of these checks downloads tooling and source dependencies. No TikTok credentials, account or LIVE connection are needed. Keep generated evidence and the copied package assets local.
 
 ## OBS
@@ -98,14 +120,16 @@ The relay passes WebP frames with alpha over a local WebSocket. It skips frames 
 
 ## Export a complete MP4
 
+Run `bun run build` and `bunx playwright install chromium` first. Install FFmpeg with ffprobe and prepare the assets needed by your preset. Choose one command and supply your own input, or try the bundled head-turn video.
+
 ```sh
-npm run render -- input.mp4 presets/portrait.json output.mp4
-npm run render -- input.mp4 presets/rose.json rose.mp4
-npm run render -- web/head-turns.mp4 presets/heart-me.json heart-me.mp4
-npm run render -- input.mp4 presets/cap.json cap.mp4
-npm run render -- input.mp4 presets/money-gun.json money-gun.mp4
-npm run render -- input.mp4 presets/hat-and-mustache.json cowboy.mp4
-npm run render -- input.mp4 presets/pool-party.json party.mp4
+bun run render input.mp4 presets/portrait.json output.mp4
+bun run render input.mp4 presets/rose.json rose.mp4
+bun run render web/head-turns.mp4 presets/heart-me.json heart-me.mp4
+bun run render input.mp4 presets/cap.json cap.mp4
+bun run render input.mp4 presets/money-gun.json money-gun.mp4
+bun run render input.mp4 presets/hat-and-mustache.json cowboy.mp4
+bun run render input.mp4 presets/pool-party.json party.mp4
 ```
 
 The pool-party preset requires the cached package beginning with `f01db64b`. Substitute any preset saved from the editor. FFmpeg decodes the input, headless Chromium processes frames through the same Rust/WASM and WebGL code, and FFmpeg writes H.264 plus the first audio track as AAC if present. Timing is constant at the source average frame rate. Odd dimensions are padded to even sizes and transparent regions appear black. Choose a new output filename. Frame processing may be slower than playback.
@@ -115,7 +139,7 @@ The pool-party preset requires the cached package beginning with `f01db64b`. Sub
 For CPU-only color correction, tiled cube LUTs or green screen, pipe RGBA8 pixels through the native executable. This example preserves alpha in FFV1. Use the same dimensions and frame rate on both sides of the filter.
 
 ```sh
-cargo build --release --bin filter
+cargo build --locked --release --bin filter
 ffmpeg -v error -i input.mp4 -vf scale=1280:720,fps=30 -pix_fmt rgba -f rawvideo - |
   target/release/filter --preset presets/green-screen.json |
   ffmpeg -f rawvideo -pixel_format rgba -video_size 1280x720 -framerate 30 -i - \
@@ -126,14 +150,14 @@ Add `--lut /path/to/filter.png` to supply a LUT. Native mode accepts a numeric n
 
 ## Coverage and limits
 
-The local 1.42.0 sample contained 4 bundled and 52 cached packages. Its catalog also has a standalone LUT group. Counts refer to reusable inputs, not a count of faithfully ported scenes.
+The local 1.42.0 sample contained 4 bundled and 52 cached packages. Its catalog also has a standalone LUT group. Counts refer to reusable inputs. Individual scenes may need additional work.
 
-| Local input | Result |
-| --- | --- |
-| 13 standalone color LUTs and 21 scene LUT references | Tiled RGB cube sampling. 28 unique LUT files. Scene LUT identification includes a pixel heuristic. |
-| 45 distinct parameter keys | All recognized by the editor. Smoothing, geometry, makeup, masks, chromatic motion and color are independent approximations. Shape controls use an inferred −100 to 100 range. The velocity/strength pair drives a procedural wave. |
-| 73 numbered sequences, 249 still entries, 1 MP4 | Usable as overlays. Some textures are intermediate material inputs. Sequence timing defaults to 30 fps. |
-| 31 rebuilt presets | Hand-arranged combinations of named sequences, including rank variants. Timing and placement differ from the original scenes. |
-| 4 packages without portable media or parameters | Listed in the library. One bokeh package offers a blur fallback. Supply prerendered video for other unsupported scenes. |
+| Local input                                          | Result                                                                                                                                                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13 standalone color LUTs and 21 scene LUT references | Tiled RGB cube sampling. 28 unique LUT files. Scene LUT identification includes a pixel heuristic.                                                                                                                                  |
+| 45 distinct parameter keys                           | All recognized by the editor. Smoothing, geometry, makeup, masks, chromatic motion and color are independent approximations. Shape controls use an inferred −100 to 100 range. The velocity/strength pair drives a procedural wave. |
+| 73 numbered sequences, 249 still entries, 1 MP4      | Usable as overlays. Some textures are intermediate material inputs. Sequence timing defaults to 30 fps.                                                                                                                             |
+| 31 rebuilt presets                                   | Hand-arranged combinations of named sequences, including rank variants. Timing and placement differ from the original scenes.                                                                                                       |
+| 4 packages without portable media or parameters      | Listed in the library. One bokeh package offers a blur fallback. Supply prerendered video for other unsupported scenes.                                                                                                             |
 
 The two pinned 3D gift packages use a dedicated converter. The renderer cannot run arbitrary `.scene` files, `effect.dll`, Windows plugin exports, Bach model graphs, material scripts, gestures, multi-face logic or gift audio. It cannot guarantee visual parity with Studio. Some packages contain only parts of an effect. The running editor has no automatic effect download or TikTok acknowledgment.

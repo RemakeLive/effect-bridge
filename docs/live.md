@@ -1,34 +1,39 @@
-# Send gifts from a Node host to the editor
+# Send gifts from a TypeScript host to the editor
 
-With an existing [TikTokLive emitter](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/live-sdk/README.md), the host owns the LIVE connection and credentials. Effect Bridge listens for normalized `gift` events in the same Node process, then streams a small subset of each event to the browser. The browser resolves the gift against its local catalog and draws it. The OBS channel carries only rendered frames.
+The application owns the LIVE connection and its credentials. The [host entry point](https://github.com/RemakeLive/effect-bridge/blob/main/node/index.ts) subscribes to normalized `gift` events from an existing [TikTokLive emitter](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/live-sdk/README.md). It forwards only the fields used to select installed resources. The editor draws the gift locally. OBS receives rendered frames on a separate channel.
 
 ## Rehearse locally
 
-From the repository, prepare the [editor](../README.md) with `npm ci`, `npm run build`, `npm run models` and `npm run gifts`. Then run this in a private terminal.
+From a source checkout with the [Rust/WASM prerequisites](../README.md) installed, run the following in a private terminal. The last command starts its own local server.
 
 ```sh
-node examples/live.mjs
+bun install --frozen-lockfile
+bun run build
+bun run models
+bun run gifts
+bun examples/live.ts
 ```
 
-1. Open the private editor link printed by the [example](../examples/live.mjs). Wait for **Gifts connected** and **Face tracked**. The cap appears on the sample portrait.
+1. Open the private editor link printed by the [example](../examples/live.ts). Wait for **Gifts connected** and **Face tracked**. The cap appears on the sample portrait.
 2. Press Enter in the terminal to send a sample Heart Me event. The animated heart replaces the cap for three seconds. Choose **Head turns** to try a moving source.
 3. To view the result in OBS, select **OBS output** in the editor and copy its separate Browser Source URL. Keep the editor open and visible.
 4. Type `q` and press Enter to close the server and disconnect viewers.
 
-This example uses a local EventEmitter. It runs without a TikTok account or a LIVE room. The standard `npm start` command leaves the gift channel disabled.
+This example uses a local EventEmitter. It runs without a TikTok account or a LIVE room. The standard `bun start` command serves the built editor with the gift channel disabled.
 
 ## Use an existing LIVE connection
 
-Pass your host's emitter to `startEditor`. The pinned signer SDK is private, so the host supplies the instance. This snippet assumes a prepared Effect Bridge checkout at a known path.
+The `@remakelive/effect-bridge/node` export accepts an emitter with `on` and `off` methods. Install the [built package](../README.md) in the host application. Supply the trusted directory containing the models and gifts when you start the editor.
 
-```js
-import { startEditor } from "@remakelive/effect-bridge/node";
+```ts
+import { startEditor, type Editor, type GiftEmitter } from "@remakelive/effect-bridge/node";
 
-export async function openGiftEditor(live, openInBrowser) {
-  const editor = await startEditor({
-    gifts: live,
-    webRoot: "/path/to/effect-bridge/web",
-  });
+export async function openGiftEditor(
+  live: GiftEmitter,
+  assetsRoot: string | URL,
+  openInBrowser: (url: string) => Promise<void>,
+): Promise<Editor> {
+  const editor = await startEditor({ gifts: live, assetsRoot });
   try {
     await openInBrowser(editor.url);
     return editor;
@@ -39,8 +44,10 @@ export async function openGiftEditor(live, openInBrowser) {
 }
 ```
 
-The host supplies `openInBrowser` to navigate to the link in a trusted browser. Select **Camera**, **Head turns**, **Portrait** or **Open media** in that editor. The optional `webRoot` parameter accepts a directory path or a file URL. Use only the prepared web directory, since the server makes its files available locally. It needs `index.html`, the JS and WASM build, `vendor/mediapipe/` for tracking and `live-gifts/` for installed media. The packaged default web root omits downloaded models and TikTok media.
+The host supplies `openInBrowser` to navigate to the link in a trusted browser. Select **Camera**, **Head turns**, **Portrait** or **Open media** in the editor.
 
+- `assetsRoot` optionally mounts the `vendor/`, `live-gifts/` and `library/` subdirectories. The package archive omits downloaded models, TikTok media and the Studio cache. For a local installation, pass the absolute path to the source checkout's `web/` directory after running `bun run models` and `bun run gifts`. The same path can be passed to the rehearsal with `bun examples/live.ts /path/to/effect-bridge/web`.
+- `webRoot` optionally replaces the editor files. It defaults to the bundled `build/web/` in a package installation. A custom build must include `index.html`, compiled modules, assets and the matching WASM files. Supply only a directory whose contents may be served locally. Both root options accept a directory path or file URL.
 - `port` defaults to 0, which asks the OS to choose a free port on `127.0.0.1`.
 - `editor.url` includes a session credential in the fragment when `gifts` is enabled. Keep it out of logs, screenshots and OBS. The server verifies the origin and credential before accepting a gift viewer.
 - `editor.viewers` counts connected gift viewers. **Gifts connected** indicates a working local channel. Check the host SDK separately for the LIVE room status.
@@ -54,9 +61,13 @@ The relay discards history and unsupported personalized prefab compositions. It 
 
 ## Tests
 
+After installing dependencies, build the editor before running the Playwright test. The relay browser test also needs the models and gifts from the rehearsal.
+
 ```sh
-node --test tests/relay.mjs
-node tests/relay-browser.mjs
+bun run build
+bunx playwright install chromium
+bun run test:unit
+bun run test:relay
 ```
 
-The first suite checks filtering, session isolation, read-only delivery and cleanup. The second needs the prepared editor and Playwright Chromium. It sends a local event, measures transparent Heart Me pixels in WebGL, verifies expiry and checks that OBS has an independent URL. A rehearsal does not validate the network connection to TikTok.
+The Bun unit tests check event filtering, session isolation, local asset mounts, read-only delivery and cleanup. The browser test sends a local event, measures transparent Heart Me pixels in WebGL, verifies expiry and checks that OBS has an independent URL. A rehearsal does not validate the network connection to TikTok.

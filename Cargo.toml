@@ -9,7 +9,16 @@ repository = "https://github.com/RemakeLive/effect-bridge"
 readme = "README.md"
 keywords = ["video", "wasm", "obs", "effects", "streaming"]
 categories = ["multimedia::video", "wasm"]
-include = ["/src/**", "/tests/*.rs", "/examples/*.rs", "/docs/native.md", "/LICENSE", "/README.md", "/THIRD_PARTY_NOTICES.md", "/Cargo.lock"]
+include = [
+  "/src/**",
+  "/tests/*.rs",
+  "/examples/*.rs",
+  "/docs/native.md",
+  "/LICENSE",
+  "/README.md",
+  "/THIRD_PARTY_NOTICES.md",
+  "/Cargo.lock",
+]
 
 [features]
 default = ["cli"]
@@ -34,7 +43,11 @@ crate-type = ["cdylib", "rlib"]
 wasm-bindgen = "=0.2.126"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg", "webp"] }
+image = { version = "0.25", optional = true, default-features = false, features = [
+  "png",
+  "jpeg",
+  "webp",
+] }
 
 [dev-dependencies]
 tempfile = "3"

@@ -1,0 +1,16 @@
+{
+  "printWidth": 100,
+  "ignorePatterns": [
+    "build/**",
+    "target/**",
+    "dist/**",
+    "output/**",
+    "web/pkg/**",
+    "web/vendor/**",
+    "web/library/**",
+    "web/live-gifts/**",
+    "integrations/**",
+    "web/tiktok-gifts.json",
+    "presets/**"
+  ]
+}

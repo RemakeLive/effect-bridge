@@ -1,82 +1,87 @@
 {
   "name": "@remakelive/effect-bridge",
   "version": "0.1.0",
-  "description": "Browser video effects and face-tracked gifts with Rust, WebAssembly, WebGL and an optional local OBS relay",
-  "type": "module",
+  "description": "Video effects and face-tracked gifts with Rust, WebAssembly, WebGL and an optional local OBS relay",
+  "bugs": "https://github.com/RemakeLive/effect-bridge/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/RemakeLive/effect-bridge.git"
   },
-  "bugs": "https://github.com/RemakeLive/effect-bridge/issues",
-  "engines": {
-    "node": ">=22"
-  },
-  "main": "./web/index.js",
-  "types": "./web/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./web/index.d.ts",
-      "import": "./web/index.js"
-    },
-    "./node": {
-      "types": "./node/index.d.ts",
-      "import": "./node/index.js"
-    },
-    "./wasm": "./web/pkg/effect_bridge_bg.wasm"
-  },
   "files": [
-    "node/*.js",
-    "node/index.d.ts",
-    "web/*.js",
-    "web/index.d.ts",
-    "web/index.html",
-    "web/obs.html",
-    "web/style.css",
-    "web/head-turns.mp4",
-    "web/portrait.jpg",
-    "web/pkg/effect_bridge.js",
-    "web/pkg/effect_bridge_bg.wasm",
-    "web/pkg/*.d.ts",
+    "build/web",
+    "build/node",
     "docs/web-sdk.md",
     "docs/live.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
-    "examples/live.mjs"
+    "examples/live.ts"
   ],
+  "type": "module",
+  "main": "./build/web/index.js",
+  "types": "./build/web/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/web/index.d.ts",
+      "import": "./build/web/index.js"
+    },
+    "./node": {
+      "types": "./build/node/index.d.ts",
+      "import": "./build/node/index.js"
+    },
+    "./wasm": "./build/web/pkg/effect_bridge_bg.wasm"
+  },
   "scripts": {
-    "build": "wasm-pack build --target web --out-dir web/pkg --no-pack --no-opt . --locked --no-default-features",
-    "models": "node scripts/setup-tracking.mjs",
-    "import": "cargo run --bin import --",
-    "start": "node scripts/serve.mjs",
-    "test": "node tests/browser.mjs",
-    "render": "node scripts/render.mjs",
-    "test:tracking": "node tests/tracking.mjs",
-    "test:library": "node tests/library.mjs",
-    "test:motion": "node tests/motion.mjs web/portrait.jpg",
-    "test:gifts": "node tests/gifts.mjs",
-    "test:signer": "node tests/signer-routing.mjs && node tests/signer.mjs",
-    "test:rea": "node scripts/check-studio.mjs",
-    "gifts": "python3 scripts/setup-gifts.py",
-    "test:turns": "node tests/head-turns.mjs",
-    "prepack": "npm run build",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "node tests/signer-routing.mjs && node --test tests/relay.mjs",
-    "test:sdk": "node tests/sdk.mjs",
-    "test:relay": "node tests/relay-browser.mjs",
-    "test:assets": "npm run test:sdk -- --gifts && npm run test:gifts && npm run test:motion && npm run test:turns && npm run test:relay",
-    "test:package": "node scripts/check-package.mjs",
-    "package": "node scripts/package.mjs",
-    "postbuild": "node scripts/prepare-wasm.mjs"
+    "wasm": "wasm-pack build --target web --out-dir web/pkg --no-pack --no-opt . --locked --no-default-features",
+    "dev": "bun run wasm && vite --host 127.0.0.1",
+    "build": "bun run wasm && bun scripts/build.ts",
+    "models": "bun scripts/setup-tracking.ts",
+    "import": "cargo run --locked --bin import --",
+    "start": "bun scripts/serve.ts",
+    "test": "bun run test:unit && bun run test:browser",
+    "render": "bun scripts/render.ts",
+    "test:tracking": "bun tests/tracking.ts",
+    "test:library": "bun tests/library.ts",
+    "test:motion": "bun tests/motion.ts web/portrait.jpg",
+    "test:gifts": "bun tests/gifts.ts",
+    "test:signer": "bun test ./tests/signer-routing.test.ts && bun tests/signer.ts",
+    "test:rea": "bun scripts/check-studio.ts",
+    "gifts": "bun scripts/setup-gifts.ts",
+    "test:turns": "bun tests/head-turns.ts",
+    "fmt": "oxfmt --write . && cargo fmt --all",
+    "fmt:check": "oxfmt --check . && cargo fmt --all --check",
+    "lint": "oxlint --deny-warnings . && cargo clippy --locked --all-targets -- -D warnings",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vize check \"web/**/*.vue\"",
+    "check": "bun run fmt:check && bun run lint && bun run wasm && bun run typecheck && bun run test:unit",
+    "test:unit": "bun test ./tests/",
+    "test:sdk": "bun tests/sdk.ts",
+    "test:relay": "bun tests/relay-browser.ts",
+    "test:assets": "bun run test:sdk --gifts && bun run test:gifts && bun run test:motion && bun run test:turns && bun run test:relay",
+    "test:package": "bun scripts/check-package.ts",
+    "package": "bun run build && bun scripts/package.ts",
+    "test:browser": "bun run test:sdk && bun tests/browser.ts"
   },
   "dependencies": {
     "ws": "8.23.4"
   },
   "devDependencies": {
-    "acorn": "8.19.2",
-    "playwright": "1.66.1",
     "@mediapipe/tasks-vision": "0.10.34",
-    "typescript": "6.0.3"
-  }
+    "@types/bun": "1.4.4",
+    "@types/node": "24.13.3",
+    "@types/ws": "8.18.2",
+    "@vizejs/vite-plugin": "0.928.0",
+    "@windrust/wasm": "https://github.com/RemakeLive/windrust/releases/download/v0.2.0/windrust-wasm-0.2.0.tgz",
+    "acorn": "8.19.2",
+    "fflate": "0.8.2",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "playwright": "1.66.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vize": "0.928.0",
+    "vue": "3.5.48",
+    "vue-tsc": "3.4.5"
+  },
+  "packageManager": "bun@1.4.4"
 }
