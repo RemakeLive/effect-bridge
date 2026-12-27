@@ -95,7 +95,7 @@ const editor = await startEditor({ gifts: live, webRoot: "/path/to/effect-bridge
 // At shutdown, await editor.close().
 ```
 
-Use `node examples/live.mjs` to rehearse with a local emitter. The relay forwards only routing metadata. Playback ignores history and unsupported personalized compositions. It uses one tracked person and one active gift. This version does not implement the full TikTok LIVE Studio runtime. See the [compatibility notes](docs/editor.md#coverage-and-limits) and [open issues](https://github.com/RemakeLive/effect-bridge/issues).
+Use `node examples/live.mjs` to rehearse with a local emitter. The relay forwards only routing metadata. Playback ignores history and unsupported personalized compositions. The editor uses one tracked person and one active gift. The [browser SDK](docs/web-sdk.md#play-face-and-screen-gifts-together) also supports a face gift and screen gift together with `giftMode: "parallel"`. This version does not implement the full TikTok LIVE Studio runtime. See the [compatibility notes](docs/editor.md#coverage-and-limits) and [open issues](https://github.com/RemakeLive/effect-bridge/issues).
 
 ## Development
 

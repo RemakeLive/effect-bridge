@@ -12,6 +12,12 @@ function directory(value, fallback) {
 
 /** Create one renderer for a dedicated WebGL 2 canvas. The host owns input and timing. */
 export async function createEffectBridge(canvas, options = {}) {
+  const mode = options.giftMode ?? "replace";
+  if (mode !== "replace" && mode !== "parallel") throw RangeError("Invalid giftMode");
+  const parallel = mode === "parallel";
+  const primary = { texture: "sticker", accepted: 0 };
+  const screen = { texture: "screenGift", accepted: 0 };
+  const slots = parallel ? [primary, screen] : [primary];
   const giftsRoot = directory(options.giftsBaseUrl, "./live-gifts/");
   const modelsRoot = directory(options.modelsBaseUrl, "./vendor/mediapipe/");
   const onError = options.onError ?? console.error;
@@ -23,7 +29,7 @@ export async function createEffectBridge(canvas, options = {}) {
     modelsBaseUrl: modelsRoot,
     wasmUrl: options.wasmUrl,
   });
-  let catalog, scene, layer;
+  let catalog, scene;
   let nodes = [];
   let lastTime = -Infinity;
   const subscriptions = new Set();
@@ -43,7 +49,14 @@ export async function createEffectBridge(canvas, options = {}) {
   }
 
   function configure(base) {
-    host.apply(layer ? [...base, ...layer.placement] : base);
+    const layer = primary.layer;
+    if (!layer) return host.apply(base);
+    const controls = Object.entries(layer.placement).map(([key, value]) => ({
+      effectPath: layer.asset.ref,
+      key,
+      value,
+    }));
+    host.apply([...base, ...controls]);
   }
 
   async function ready() {
@@ -61,33 +74,60 @@ export async function createEffectBridge(canvas, options = {}) {
   }
 
   // A slow image decode must never resurrect a stopped or superseded event.
-  let ticket = 0,
-    accepted = 0;
-  function clearLayer() {
-    if (!layer) return;
-    layer.close?.();
-    layer = undefined;
-    host.upload("sticker", null);
-    configure(nodes);
+  let ticket = 0;
+  function clearLayer(slot) {
+    if (!slot.layer) return;
+    slot.layer.close?.();
+    slot.layer = undefined;
+    host.upload(slot.texture, null);
+    if (slot === primary) configure(nodes);
   }
 
-  function stopGift() {
+  function cancel(slot) {
+    slot.accepted = ++ticket;
+    slot.pending?.(false);
+    slot.pending = undefined;
+  }
+
+  function stopGift(name) {
     check();
-    accepted = ++ticket;
-    clearLayer();
+    if (name != null && (!parallel || !["face", "screen"].includes(name)))
+      throw RangeError("Stopping one slot requires parallel mode and a face or screen slot");
+    for (const slot of name == null ? slots : [name === "face" ? primary : screen]) {
+      cancel(slot);
+      clearLayer(slot);
+    }
   }
 
   async function play(resolve, loop = false) {
     const request = ++ticket;
     const choices = await gifts();
-    if (disposed || request < accepted) return false;
+    if (disposed) return false;
     const selection = resolve(choices);
     const asset = selection && choices.find((g) => g.id === selection.id);
     if (!asset) return false;
+    const slot = parallel && asset.giftType !== 4 ? screen : primary;
+    if (request < slot.accepted) return false;
     const ms = selection.duration ?? asset.duration;
     if (!Number.isSafeInteger(ms) || ms < 0) throw RangeError("Invalid gift duration in ms");
-    accepted = request;
-    const current = () => !disposed && request === accepted;
+    slot.accepted = request;
+    const current = () => !disposed && request === slot.accepted;
+    const duration = asset.giftType === 4 ? Math.max(3000, ms) : ms;
+    // In parallel mode, keep one decode and at most one waiting selection
+    // per slot. Ignore a timed request that spent its lifetime in the queue.
+    if (parallel && slot.busy) {
+      const queuedAt = lastTime;
+      slot.pending?.(false);
+      const start = await new Promise((resolve) => (slot.pending = resolve));
+      const ttl = asset.kind === "video" ? (asset.frameCount * 1000) / asset.fps : duration;
+      if (
+        !start ||
+        !current() ||
+        (!loop && Number.isFinite(queuedAt) && lastTime - queuedAt >= ttl)
+      )
+        return false;
+    }
+    slot.busy = parallel;
     const placement = {
       followFace: 0,
       heartMeFallback: 0,
@@ -101,12 +141,9 @@ export async function createEffectBridge(canvas, options = {}) {
       asset,
       timed: !loop,
       start: null,
-      duration: asset.giftType === 4 ? Math.max(3000, ms) : ms,
-      placement: Object.entries(placement).map(([key, value]) => ({
-        effectPath: asset.ref,
-        key,
-        value,
-      })),
+      request,
+      duration,
+      placement,
     };
     try {
       if (asset.kind === "model") {
@@ -119,7 +156,7 @@ export async function createEffectBridge(canvas, options = {}) {
         next.frame = sequence(
           asset,
           (error) => {
-            if (layer === next) report(error);
+            if (slot.layer === next) report(error);
           },
           giftsRoot,
           first,
@@ -138,18 +175,24 @@ export async function createEffectBridge(canvas, options = {}) {
         next.close?.();
         return false;
       }
-      layer?.close?.();
-      layer = next;
-      host.upload("sticker", asset.kind === "image" ? next.el : null);
-      configure(nodes);
-      if (next.timed && asset.giftType === 4)
-        host.engine.gift(JSON.stringify({ type: 4, path: asset.ref, duration: ms }));
-      await ready();
-      return layer === next;
+      slot.layer?.close?.();
+      slot.layer = next;
+      host.upload(slot.texture, asset.kind === "image" ? next.el : null);
+      if (slot === primary) {
+        configure(nodes);
+        if (next.timed && asset.giftType === 4)
+          host.engine.gift(JSON.stringify({ type: 4, path: asset.ref, duration: ms }));
+        await ready();
+      }
+      return slot.layer === next && current();
     } catch (error) {
-      if (layer === next) clearLayer();
+      if (slot.layer === next) clearLayer(slot);
       if (!current()) return false;
       throw error;
+    } finally {
+      slot.busy = false;
+      slot.pending?.(true);
+      slot.pending = undefined;
     }
   }
 
@@ -175,11 +218,29 @@ export async function createEffectBridge(canvas, options = {}) {
     return unbind;
   }
 
-  function expired(time) {
+  function expired(layer, time) {
     if (!layer?.timed || layer.start == null) return false;
     if (layer.asset.giftType === 4) return host.engine.expired(time);
     if (layer.asset.kind === "video") return layer.el.ended;
     return time - layer.start >= layer.duration;
+  }
+
+  function update(slot, time) {
+    const layer = slot.layer;
+    if (expired(layer, time)) return clearLayer(slot);
+    if (layer?.frame) {
+      const frame = layer.frame((time - (layer.start ?? time)) / 1000, layer.asset.fps);
+      if (frame && frame !== layer.last) {
+        host.upload(slot.texture, frame);
+        layer.last = frame;
+      }
+    } else if (layer?.asset.kind === "video") {
+      if (layer.start == null)
+        layer.el.play().catch((error) => {
+          if (slot.layer === layer) report(error);
+        });
+      if (layer.el.readyState >= 2) host.upload(slot.texture, layer.el);
+    }
   }
 
   function render(source, time = performance.now()) {
@@ -187,18 +248,10 @@ export async function createEffectBridge(canvas, options = {}) {
     if (!Number.isFinite(time) || time < 0 || time < lastTime)
       throw RangeError("Expected a monotonic timestamp in milliseconds");
     lastTime = time;
-    if (expired(time)) clearLayer();
-    if (layer?.frame) {
-      const frame = layer.frame((time - (layer.start ?? time)) / 1000, layer.asset.fps);
-      if (frame && frame !== layer.last) {
-        host.upload("sticker", frame);
-        layer.last = frame;
-      }
-    } else if (layer?.asset.kind === "video") {
-      if (layer.start == null) layer.el.play().catch(report);
-      if (layer.el.readyState >= 2) host.upload("sticker", layer.el);
-    }
-    const status = host.draw(source, time, layer);
+    for (const slot of slots) update(slot, time);
+    const layer = primary.layer;
+    const top = screen.layer;
+    const status = host.draw(source, time, layer, top);
     const landmarks = host.getLandmarks().length;
     if (
       layer &&
@@ -210,15 +263,26 @@ export async function createEffectBridge(canvas, options = {}) {
       layer.start = time;
       if (layer.timed && layer.asset.giftType === 4) host.engine.expired(time);
     }
-    return { status, landmarks, yaw: host.getYaw(), giftId: layer?.asset.id ?? null };
+    if (top) top.start ??= time;
+    const latest = !layer || top?.request > layer.request ? top : layer;
+    const result = { status, landmarks, yaw: host.getYaw(), giftId: latest?.asset.id ?? null };
+    if (parallel)
+      result.giftIds = {
+        face: layer?.asset.id ?? null,
+        screen: top?.asset.id ?? null,
+      };
+    return result;
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
     for (const unbind of subscriptions) unbind();
-    layer?.close?.();
-    layer = undefined;
+    for (const slot of slots) {
+      cancel(slot);
+      slot.layer?.close?.();
+      slot.layer = undefined;
+    }
     scene?.close();
     host.close();
   }

@@ -64,11 +64,30 @@ if (installed.some((gift) => gift.id === "7934")) {
 
 A missing catalog (HTTP 404) yields an empty list. `playGift(id)` and `playSignerGift(event)` resolve to `true` when a matching layer is prepared. They return `false` for unsupported or cancelled selections. Resource failures can reject the promise. Use `onError` for background failures such as later PNG decode errors or an emitter callback rejection.
 
-Only one gift and one tracked person are active. A new accepted gift replaces the current one. Use `{ loop: true }` as the second argument to `playGift` for a persistent preview. `stopGift()` also cancels pending selections.
+By default, `giftMode: "replace"` keeps a single gift. Each accepted gift replaces the current one. Use `{ loop: true }` as the second argument to `playGift` for a persistent preview. `stopGift()` also cancels pending selections.
 
 - Rose uses the tray icon. The optional `duration` override is in milliseconds.
 - Heart Me follows the forehead or plays on screen if detection is missing. The two 3D gifts wait for detection. Face gifts use a minimum duration of three seconds.
 - Money Gun uses the browser's muted H.264 playback clock and expires at the end of the actual video. For frame-by-frame offline export, use the [MP4 command](../README.md) instead of advancing the browser clock artificially.
+
+## Play face and screen gifts together
+
+After installing models and gifts, run `npm start` and open the [parallel example](http://127.0.0.1:8795/parallel.html) from the repository. The [example source](../web/parallel.html) shows how to switch each layer without replacing the other.
+
+Use `giftMode: "parallel"` in the browser SDK to keep a cap visible during a Money Gun event. The renderer composites screen gifts over the tracked face layer in one WebGL pass. The two slots share one tracked person. The screen slot can run even while the face slot is waiting for detection.
+
+```js
+const fx = await createEffectBridge(canvas, { giftMode: "parallel" });
+await Promise.all([fx.playGift("6104"), fx.playGift("7168")]);
+const frame = fx.render(video, performance.now());
+// Continue rendering in the application frame loop.
+console.log(frame.giftIds); // { face: "6104", screen: "7168" }
+```
+
+- Type 4 uses the face slot, including Heart Me when it falls back to a fixed position. Rose and Money Gun use the screen slot. Each slot runs its own timer. Replacing one leaves the other unchanged.
+- The most recent supported selection wins within each slot. While a resource is loading, the slot retains at most one pending replacement. A timed selection that spent its full duration waiting is skipped, measured against the host render clock. Skipped and cancelled requests resolve to `false`.
+- `frame.giftId` reports the most recent active selection. Parallel mode also reports `frame.giftIds.face` and `frame.giftIds.screen`, each nullable. Use `fx.stopGift("face")` or `fx.stopGift("screen")` to clear one slot and cancel its pending replacement. Use `fx.stopGift()` for both.
+- This policy is local to the SDK. The editor and offline exporter retain their original single-layer behavior. Repeated events follow the host's combo policy. Money Gun uses the browser video clock.
 
 ## Forward signer events
 
@@ -90,4 +109,4 @@ Call `fx.dispose()` when unmounting. It detaches listeners and releases owned mo
 
 ## Verify
 
-Run `node tests/sdk.mjs` after the WASM build and Playwright Chromium installation. Add `--gifts` to exercise installed models, all five gifts, event routing and expiry. The consumer runs on a separate page without the editor's DOM.
+Run `node tests/sdk.mjs` after the WASM build and Playwright Chromium installation. The offline fixture checks the exact RGBA result of two overlapping layers. Add `--gifts` to exercise installed models, all five gifts, event routing, tracking loss, rapid repeats and independent expiry. The consumer runs on a separate page without the editor's DOM.

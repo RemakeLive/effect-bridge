@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { testParallel } from "./sdk-parallel.mjs";
 
 const withGifts = process.argv.includes("--gifts");
 const server = spawn(process.execPath, ["scripts/serve.mjs"], { env: { ...process.env, PORT: 0 } });
@@ -195,6 +196,7 @@ try {
       "SDK installed gifts, tracking, timed playback, event relay and custom asset paths passed.",
     );
   }
+  await testParallel(page, withGifts);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
