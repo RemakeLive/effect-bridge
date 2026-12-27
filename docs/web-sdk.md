@@ -1,27 +1,48 @@
 # Browser SDK
 
-The ESM entry point exports `createEffectBridge` with [TypeScript declarations](../web/index.d.ts). Each instance owns a WebGL 2 renderer, uses a shared Rust/WASM module and draws into a dedicated canvas. Your application chooses the source, dimensions and clock. Importing the package does not start an editor, request camera access or connect to TikTok.
+The ESM entry point exports `createEffectBridge` with declarations generated from the [TypeScript source](https://github.com/RemakeLive/effect-bridge/blob/main/web/index.ts). Each instance owns a WebGL 2 renderer, uses a shared Rust/WASM module and draws into a dedicated canvas. Your application chooses the source, dimensions and clock. Importing the package does not start an editor, request camera access or connect to TikTok.
+
+## Install
+
+Use Bun 1.4.4 with the [Rust/WASM prerequisites](../README.md). To build the archive from a checkout, run these commands at the repository root. Packaging verifies the archive in Chromium and writes the tarball and checksums to `dist/`.
+
+```sh
+bun install --frozen-lockfile
+bunx playwright install chromium
+bun run package
+```
+
+In your TypeScript project, install the resulting tarball. Adjust the path for your directory layout.
+
+```sh
+bun add file:../effect-bridge/dist/remakelive-effect-bridge-0.1.0.tgz
+```
+
+For a browser that loads ES modules directly, run `bun run build` in the checkout. Serve `build/web/` and point an import map for `@remakelive/effect-bridge` to its `index.js`. Keep the `pkg/` directory beside that module and serve `.wasm` as `application/wasm`.
 
 ## Render a video
 
-Install the [package from this checkout](../README.md). When serving the built `web/` directory directly, replace the bare import with the URL of `index.js` in that directory. Serve `.wasm` files as `application/wasm`. The example only needs the SDK and its compiled WASM.
+Pass a loaded, playing video and a dedicated canvas. This color-only example needs the SDK and its compiled WASM.
 
-```js
+```ts
 import { createEffectBridge } from "@remakelive/effect-bridge";
 
-export async function attachEffects(video, canvas) {
-  // The caller has already loaded and started the input video.
+export async function attachEffects(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   const fx = await createEffectBridge(canvas);
-  await fx.apply([{ key: "saturation", value: 70 }]);
+  try {
+    await fx.apply([{ key: "saturation", value: 70 }]);
+  } catch (error) {
+    fx.dispose();
+    throw error;
+  }
 
-  let handle;
-  function frame(ms) {
+  function frame(ms: number) {
     if (video.readyState >= 2) fx.render(video, ms);
     handle = requestAnimationFrame(frame);
   }
-  handle = requestAnimationFrame(frame);
+  let handle = requestAnimationFrame(frame);
 
   return () => {
     cancelAnimationFrame(handle);
@@ -36,30 +57,34 @@ Call `render` with a ready video, decoded image or canvas. Use the same monotoni
 
 ## Optional models and gifts
 
-Run `npm run models` and `npm run gifts` in the source checkout to prepare local files. The package omits the model downloads, gift media and Studio cache. Use trusted directories under the same origin. Keep downloaded media local and observe the terms for any assets you use.
+Run `bun run models` and `bun run gifts` in the source checkout to prepare `web/vendor/mediapipe/` and `web/live-gifts/`. Serve those directories alongside your app, or use the [host's optional `assetsRoot`](live.md#use-an-existing-live-connection) with the packaged editor. The package omits the model downloads, gift media and Studio cache. Use trusted directories under the same origin. Keep downloaded media local and observe the terms for any assets you use.
 
-| Option | Default relative to the SDK | Contents |
-| --- | --- | --- |
-| `modelsBaseUrl` | `vendor/mediapipe/` | MediaPipe runtime, `wasm/`, face landmarker and segmenter |
-| `giftsBaseUrl` | `live-gifts/` | Prepared `catalog.json`, images, videos, meshes and textures |
-| `wasmUrl` | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader |
+| Option          | Default relative to the SDK | Contents                                                     |
+| --------------- | --------------------------- | ------------------------------------------------------------ |
+| `modelsBaseUrl` | `vendor/mediapipe/`         | MediaPipe runtime, `wasm/`, face landmarker and segmenter    |
+| `giftsBaseUrl`  | `live-gifts/`               | Prepared `catalog.json`, images, videos, meshes and textures |
+| `wasmUrl`       | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader                 |
 
 An explicit URL resolves relative to the host document. The first instance initializes the shared WASM module, so set any override on that first call. Bundlers that move the SDK should copy the WASM binary to a static location and supply its URL. Tracking and gifts load on demand.
 
-```js
+```ts
 import { createEffectBridge } from "@remakelive/effect-bridge";
 
-const fx = await createEffectBridge(canvas, {
-  modelsBaseUrl: "/assets/mediapipe/",
-  giftsBaseUrl: "/assets/live-gifts/",
-  onError: (error) => console.error("Effect Bridge", error),
-});
-
-const installed = await fx.listGifts();
-if (installed.some((gift) => gift.id === "7934")) {
-  await fx.playGift("7934");
+export async function startHeartMe(canvas: HTMLCanvasElement) {
+  const fx = await createEffectBridge(canvas, {
+    modelsBaseUrl: "/assets/mediapipe/",
+    giftsBaseUrl: "/assets/live-gifts/",
+    onError: (error) => console.error("Effect Bridge", error),
+  });
+  try {
+    const installed = await fx.listGifts();
+    if (installed.some((gift) => gift.id === "7934")) await fx.playGift("7934");
+    return fx; // Call fx.render(source, ms) in the host's frame loop.
+  } catch (error) {
+    fx.dispose();
+    throw error;
+  }
 }
-// Keep calling fx.render(source, ms) from the host's frame loop.
 ```
 
 A missing catalog (HTTP 404) yields an empty list. `playGift(id)` and `playSignerGift(event)` resolve to `true` when a matching layer is prepared. They return `false` for unsupported or cancelled selections. Resource failures can reject the promise. Use `onError` for background failures such as later PNG decode errors or an emitter callback rejection.
@@ -72,16 +97,26 @@ By default, `giftMode: "replace"` keeps a single gift. Each accepted gift replac
 
 ## Play face and screen gifts together
 
-After installing models and gifts, run `npm start` and open the [parallel example](http://127.0.0.1:8795/parallel.html) from the repository. The [example source](../web/parallel.html) shows how to switch each layer without replacing the other.
+From the source checkout, install the models and gifts, then run `bun run build` and `bun start`. Open the [parallel demo](http://127.0.0.1:8795/parallel.html). The [Vue component](https://github.com/RemakeLive/effect-bridge/blob/main/web/ui/Parallel.vue) shows how to switch each layer independently. Use `bun run dev` for hot updates through Vite, Vize and WindRust while developing the demo.
 
 Use `giftMode: "parallel"` in the browser SDK to keep a cap visible during a Money Gun event. The renderer composites screen gifts over the tracked face layer in one WebGL pass. The two slots share one tracked person. The screen slot can run even while the face slot is waiting for detection.
 
-```js
-const fx = await createEffectBridge(canvas, { giftMode: "parallel" });
-await Promise.all([fx.playGift("6104"), fx.playGift("7168")]);
-const frame = fx.render(video, performance.now());
-// Continue rendering in the application frame loop.
-console.log(frame.giftIds); // { face: "6104", screen: "7168" }
+```ts
+import { createEffectBridge, type FrameResult } from "@remakelive/effect-bridge";
+
+export async function startPair(canvas: HTMLCanvasElement, video: HTMLVideoElement) {
+  const fx = await createEffectBridge(canvas, { giftMode: "parallel" });
+  try {
+    const [cap, moneyGun] = await Promise.all([fx.playGift("6104"), fx.playGift("7168")]);
+    if (!cap || !moneyGun) throw new Error("Could not prepare both gifts");
+    const frame: FrameResult = fx.render(video, performance.now());
+    console.log(frame.giftIds); // { face: "6104", screen: "7168" }
+    return fx; // Continue rendering in the application frame loop.
+  } catch (error) {
+    fx.dispose();
+    throw error;
+  }
+}
 ```
 
 - Type 4 uses the face slot, including Heart Me when it falls back to a fixed position. Rose and Money Gun use the screen slot. Each slot runs its own timer. Replacing one leaves the other unchanged.
@@ -93,14 +128,18 @@ console.log(frame.giftIds); // { face: "6104", screen: "7168" }
 
 For a browser-side emitter with `on` and `off` methods, call `const detach = fx.bindSigner(emitter)`. Call `detach()` to unsubscribe. For an existing relay, forward its normalized gift payload directly.
 
-```js
-await fx.playSignerGift({
-  type: "gift",
-  giftId: "7934",
-  giftType: 4,
-  primaryEffectId: "2996",
-  duration: 3000,
-});
+```ts
+import type { EffectBridge } from "@remakelive/effect-bridge";
+
+export function replayHeartMe(fx: EffectBridge): Promise<boolean> {
+  return fx.playSignerGift({
+    type: "gift",
+    giftId: "7934",
+    giftType: 4,
+    primaryEffectId: "2996",
+    duration: 3000,
+  });
+}
 ```
 
 The adapter accepts camelCase and snake_case fields, including the `normalized` envelope. Preserve identifiers as decimal strings. Events select installed resources. Sender names and event-provided media URLs are unnecessary. Personalized prefab bundles cannot be played from the five standard packages.
@@ -109,4 +148,4 @@ Call `fx.dispose()` when unmounting. It detaches listeners and releases owned mo
 
 ## Verify
 
-Run `node tests/sdk.mjs` after the WASM build and Playwright Chromium installation. The offline fixture checks the exact RGBA result of two overlapping layers. Add `--gifts` to exercise installed models, all five gifts, event routing, tracking loss, rapid repeats and independent expiry. The consumer runs on a separate page without the editor's DOM.
+From the checkout, run `bun run build` and `bunx playwright install chromium` before `bun run test:sdk`. The offline fixture checks the exact RGBA result of two overlapping layers. With models and gifts installed, run `bun run test:sdk --gifts` to exercise all five gifts, event routing, tracking loss, rapid repeats, independent expiry and the Vue demo's controls. The SDK tests start on a separate page without the editor's DOM.

@@ -111,9 +111,6 @@ input:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.spacer {
-  flex: 1;
-}
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(329px, 26vw, 410px);
@@ -349,7 +346,6 @@ dialog input {
   min-width: 0;
 }
 #results .grid {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(114px, 1fr));
   gap: 12px;
   margin-top: 13px;
@@ -499,8 +495,6 @@ input[type="range"]::-moz-range-progress {
   object-fit: contain;
 }
 .gifts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
   margin: 12px 0;
 }
@@ -573,12 +567,6 @@ input[type="range"]::-moz-range-progress {
 }
 #monitor > .bar:first-child {
   flex-wrap: wrap;
-}
-.giftTitle,
-.giftSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .giftTitle h3 {
   margin: 0;

@@ -47,12 +47,12 @@ cargo run --locked --example native --no-default-features
 cargo doc --locked --no-deps --lib --open
 ```
 
-| Input | API | Contract |
-| --- | --- | --- |
-| Single pixel | `filter.pixel([r, g, b, a])` | Returns an RGBA8 pixel. |
-| Packed frame or row | `filter.process_rgba(&mut bytes)` | Mutates the buffer in place. The length must be a multiple of four. |
-| Padded frame | `filter.process_strided_rgba(&mut bytes, width, height, stride)` | Width and height are positive pixel counts. Stride is the distance in bytes between row starts. Padding remains intact. |
-| Raw stream | `filter.stream(reader, writer)` | Handles split reads and returns `UnexpectedEof` if the final pixel is incomplete. |
+| Input               | API                                                              | Contract                                                                                                                |
+| ------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Single pixel        | `filter.pixel([r, g, b, a])`                                     | Returns an RGBA8 pixel.                                                                                                 |
+| Packed frame or row | `filter.process_rgba(&mut bytes)`                                | Mutates the buffer in place. The length must be a multiple of four.                                                     |
+| Padded frame        | `filter.process_strided_rgba(&mut bytes, width, height, stride)` | Width and height are positive pixel counts. Stride is the distance in bytes between row starts. Padding remains intact. |
+| Raw stream          | `filter.stream(reader, writer)`                                  | Handles split reads and returns `UnexpectedEof` if the final pixel is incomplete.                                       |
 
 Convert BGRA, premultiplied alpha or YUV to straight RGBA8 first. Both in-place APIs check the whole layout before modifying any pixels. A stream can emit complete pixels before returning an error. A filter is immutable and can be shared across threads processing disjoint buffers.
 

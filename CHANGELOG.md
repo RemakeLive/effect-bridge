@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Migrated the SDK, host, installers, exports and tests to strict TypeScript and Bun.
+- Compiled the Vue editor and parallel gift demo with Vite, Vize and WindRust.
+- Added an optional `assetsRoot` for local media alongside the packaged editor.
+
 ## 0.1.0
 
 - Added the Rust composer, frame planner and native RGBA8 filter with optional CLI tools.

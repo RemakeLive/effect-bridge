@@ -1,11 +1,28 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "lib": ["ES2022", "DOM"],
-    "types": [],
+    "target": "ES2023",
+    "lib": ["ES2023", "ESNext.Disposable", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "types": ["bun", "node", "vite/client"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
     "noEmit": true,
-    "strict": true
+    "paths": {
+      "@remakelive/effect-bridge": ["./web/index.ts"],
+      "@remakelive/effect-bridge/node": ["./node/index.ts"]
+    }
   },
-  "include": ["tests/consumer.ts"]
+  "include": [
+    "web/**/*.ts",
+    "web/**/*.vue",
+    "node/**/*.ts",
+    "scripts/**/*.ts",
+    "examples/*.ts",
+    "tests/*.ts",
+    "vite.config.ts"
+  ],
+  "exclude": ["web/vendor", "web/library", "web/live-gifts"]
 }
