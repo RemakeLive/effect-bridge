@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { hosted } from "./pages.ts";
 import Icon from "./Icon.vue";
 import Parameters from "./Parameters.vue";
 import Library from "./Library.vue";
@@ -51,9 +50,7 @@ const sources = [
   { id: "file", title: "Open media" },
   { id: "camera", title: "Camera" },
 ] as const;
-const tabNames = (Object.keys(tabs) as Array<keyof typeof tabs>).filter(
-  (name) => !hosted || name !== "Gifts",
-);
+const tabNames = Object.keys(tabs) as Array<keyof typeof tabs>;
 const anchors = ["Face center", "Forehead", "Eyes", "Nose", "Mouth", "Chin"];
 const packageCount = computed(() => state.packages.filter((p) => p.id !== "LUTs").length);
 const playLabel = computed(() => (state.paused ? "Play" : "Pause"));
@@ -87,21 +84,7 @@ const vThumbnail = {
     </h1>
     <button id="save" :disabled="!state.ready" @click="save">Save preset</button
     ><button id="load" :disabled="!state.ready" @click="openPreset">Load preset</button>
-    <a
-      v-if="hosted"
-      class="siteLink"
-      href="https://github.com/RemakeLive/effect-bridge"
-      target="_blank"
-      rel="noreferrer"
-      >GitHub ↗</a
-    >
-    <button
-      v-else
-      id="obs"
-      :disabled="!state.ready"
-      :class="{ on: !!state.outputUrl }"
-      @click="connect"
-    >
+    <button id="obs" :disabled="!state.ready" :class="{ on: !!state.outputUrl }" @click="connect">
       <Icon name="cast" />OBS output
     </button>
     <button
@@ -186,12 +169,9 @@ const vThumbnail = {
         <span id="filterName">{{ state.grade?.name.replaceAll("_", " ") }}</span> <span
           class="flex-1"
         ></span>
-        <button v-if="hosted && state.grade" @click="selectFilter({ asset: null })">
-          Clear LUT
-        </button>
         <button id="lutFile" :disabled="!state.ready" @click="openLut">+ Load LUT</button>
       </div>
-      <div v-if="!hosted" id="strip">
+      <div id="strip">
         <button
           v-for="item in state.filters"
           :key="item.asset?.frames[0] ?? ''"
@@ -203,22 +183,6 @@ const vThumbnail = {
           <span>{{ item.asset?.name.replaceAll("_", " ") ?? "Original" }}</span>
         </button>
       </div>
-      <section v-if="hosted" class="webDemo">
-        <div>
-          <strong>Try face tracking</strong>
-          <p>
-            Play the head turns clip to see the face mesh, or open your own video. Face and Matte
-            tools download models from Google on demand. Your video stays in this browser.
-          </p>
-        </div>
-        <button
-          class="primary"
-          :disabled="!state.ready || state.recording"
-          @click="changeSource('motion')"
-        >
-          <Icon name="play" />Track head turns
-        </button>
-      </section>
       <p id="credit" :hidden="state.source !== 'motion'">
         <a
           href="https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4"
@@ -312,43 +276,14 @@ const vThumbnail = {
           <Parameters :items="controls" :params="params" @change="setParam" />
         </template>
       </div>
-      <a
-        v-if="hosted"
-        class="siteLink localGuide"
-        href="https://github.com/RemakeLive/effect-bridge#try-the-editor"
-        target="_blank"
-        rel="noreferrer"
-        ><Icon name="cast" />Use gifts and OBS locally ↗</a
-      >
-      <button v-else id="browse" @click="openLibrary">
+      <button id="browse" @click="openLibrary">
         <Icon name="grid" />Studio library<span class="flex-1"></span
         ><span id="count">{{ packageCount }} packages</span>
       </button>
     </aside>
   </main>
-  <Library
-    v-if="!hosted"
-    ref="library"
-    :packages="state.packages"
-    @select="choose"
-    @controls="useParams"
-  />
-  <footer v-if="hosted" class="demoLinks">
-    <a
-      href="https://github.com/RemakeLive/effect-bridge/blob/main/docs/web-sdk.md"
-      target="_blank"
-      rel="noreferrer"
-      >Browser SDK</a
-    >
-    <a
-      href="https://github.com/RemakeLive/effect-bridge/blob/main/REGALOS.md"
-      target="_blank"
-      rel="noreferrer"
-      >Guía en español</a
-    >
-    <a href="./notices.txt" target="_blank" rel="noreferrer">Licenses &amp; credits</a>
-  </footer>
-  <dialog v-if="!hosted" id="connect" ref="connectDialog">
+  <Library ref="library" :packages="state.packages" @select="choose" @controls="useParams" />
+  <dialog id="connect" ref="connectDialog">
     <div class="bar">
       <h2>OBS Browser Source</h2>
       <span class="flex-1"></span><button class="close" @click="closeDialog">Close</button>

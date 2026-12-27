@@ -2,6 +2,16 @@
 
 [Library overview](../README.md) · [Browser SDK](web-sdk.md) · [LIVE relay](live.md)
 
+## Try the web editor
+
+The [GitHub Pages editor](https://remakelive.github.io/effect-bridge/) opens **Head turns** with tracking off. Choose another sample from the menu above the preview, use **Open media** or select **Camera**. The video stays in your browser.
+
+1. Select [Heart Me](https://remakelive.github.io/effect-bridge/?gifts=7934) or [Cap](https://remakelive.github.io/effect-bridge/?gifts=6104) under **Gifts** to start face tracking. Enable **Face → Landmarks · preview only** to see the mesh. **Money Gun** plays across the screen and **Rose** shows a tray icon. Each selection replaces the previous gift.
+2. Open **Settings** for the selected gift. For Heart Me or Money Gun, pause or scrub the animation independently of the clip. Try **66 / 95** on Heart Me and watch the frozen heart follow the turn. **Play once** starts a timed event, **Loop** returns to preview and **Clear** removes the gift.
+3. Use **Presets** to save or restore settings and **Record** to capture the result. Run locally for Hat and Mustache, the gift directory, Studio imports, replaying signer JSON from a file and OBS output.
+
+The [browser loader](../web/ui/hosted-gifts.ts) preloads four icons and three ZIPs from TikTok’s CDN when the page opens. It checks the byte count and SHA-256 of each download, then extracts only the required media and geometry in memory. It never runs package scripts. If a download fails, choose **Retry** or keep editing with the available gifts. Face tracking and segmentation fetch verified models from Google only when needed.
+
 ## Run locally
 
 Use Rust 1.100+, wasm-pack 0.15.0, Bun 1.4.4 and a WebGL 2 browser. Run these commands from the repository root. Model and gift setup is optional for a color-only session.
@@ -162,4 +172,4 @@ The local 1.42.0 sample contained 4 bundled and 52 cached packages. Its catalog 
 | 31 rebuilt presets                                   | Hand-arranged combinations of named sequences, including rank variants. Timing and placement differ from the original scenes.                                                                                                       |
 | 4 packages without portable media or parameters      | Listed in the library. One bokeh package offers a blur fallback. Supply prerendered video for other unsupported scenes.                                                                                                             |
 
-The two pinned 3D gift packages use a dedicated converter. The renderer cannot run arbitrary `.scene` files, `effect.dll`, Windows plugin exports, Bach model graphs, material scripts, gestures, multi-face logic or gift audio. It cannot guarantee visual parity with Studio. Some packages contain only parts of an effect. The running editor has no automatic effect download or TikTok acknowledgment.
+The two pinned 3D gift packages use a dedicated converter. The renderer cannot run arbitrary `.scene` files, `effect.dll`, Windows plugin exports, Bach model graphs, material scripts, gestures, multi-face logic or gift audio. It cannot guarantee visual parity with Studio. Some packages contain only parts of an effect. The local editor uses installed assets. Neither editor downloads URLs from incoming events or sends acknowledgments to TikTok.

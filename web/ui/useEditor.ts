@@ -9,7 +9,8 @@ import {
 import { bindSigner, resolveSignerGift } from "../signer.ts";
 import { loadGifts, studioPlacements, giftPlacement, meshPreview } from "../gifts.ts";
 import type { LiveGift } from "../catalog.ts";
-import { giftModel, type GiftModel } from "../gift-model.ts";
+import type { createHostedGifts } from "./hosted-gifts.ts";
+import { createScene, giftModel, type GiftModel } from "../gift-model.ts";
 import {
   withScenes,
   painter,
@@ -71,7 +72,8 @@ function formatTime(s: number) {
   return [Math.floor(s / 60), Math.floor(s % 60)].map((x) => String(x).padStart(2, "0")).join(":");
 }
 
-export function useEditor() {
+export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
+  let capScene: ReturnType<typeof createScene> | undefined;
   const output = useTemplateRef<HTMLCanvasElement>("output");
   const landmarks = useTemplateRef<HTMLCanvasElement>("landmarks");
   const library = useTemplateRef<{ show(): void; close(): void }>("library");
@@ -314,7 +316,7 @@ export function useEditor() {
     const duration = input.duration ?? gift.duration ?? 5000;
     if (typeof duration !== "number" || !Number.isFinite(duration) || duration < 0)
       throw Error("Invalid gift duration in ms");
-    if (preview && !source && !recorder && !relay) {
+    if (preview && !hosted && !source && !recorder && !relay) {
       const selected = new URLSearchParams(location.search).get("source");
       await change(selected === "portrait" ? "portrait" : "motion");
     }
@@ -420,8 +422,9 @@ export function useEditor() {
     delete params.followFace;
     delete params.faceAnchor;
     delete params.heartMeFallback;
+    if (hosted) delete params.overlayOnly;
     apply();
-    show();
+    show(hosted && state.tab === "Gifts" ? "Adjust" : state.tab);
   }
   function removeBackground() {
     ++backgroundVersion;
@@ -438,8 +441,14 @@ export function useEditor() {
   ) {
     let next: Omit<EditorLayer, "asset" | "name">;
     const version = ++layerVersion;
-    if (asset?.kind === "model") next = { model: await giftModel(asset.id) };
-    else if (asset?.kind === "scene") {
+    const files = preloads && asset?.giftType ? await preloads.prepare(asset.id) : null;
+    if (disposed || version !== layerVersion) return false;
+    if (asset?.kind === "model") {
+      if (files) {
+        capScene ??= createScene(undefined, (name) => files[name]);
+        next = { model: await capScene.model(asset.id) };
+      } else next = { model: await giftModel(asset.id) };
+    } else if (asset?.kind === "scene") {
       const parts = asset.parts!.map((part) => sequence(part.asset, report));
       const paint = painter(asset);
       next = {
@@ -448,10 +457,13 @@ export function useEditor() {
           return images.every((x) => !!x) ? paint(images) : null;
         },
       };
-    } else if (asset?.kind === "sequence") next = { frame: sequence(asset, report) };
-    else
+    } else if (asset?.kind === "sequence") {
+      // A verified Blob URL is absolute. Keep the preset reference on the source asset.
+      const frames = files ? asset.frames.map((path) => files[path]) : asset.frames;
+      next = { frame: sequence({ ...asset, frames }, report, files ? location.href : undefined) };
+    } else
       next = await media(
-        file || url(asset!),
+        file || (files ? files[asset!.frames[0]] : url(asset!)),
         file ? file.type.startsWith("video") : asset!.kind === "video",
       );
     if (disposed || version !== layerVersion) {
@@ -755,7 +767,7 @@ export function useEditor() {
           .catch(() => null);
 
     const packages = withScenes(catalog?.packages || []);
-    const gifts = hosted ? [] : await loadGifts();
+    const gifts = preloads?.gifts ?? (await loadGifts());
     if (disposed) return;
     state.packages = packages;
     state.gifts = gifts;
@@ -785,12 +797,27 @@ export function useEditor() {
       stopGift: removeLayer,
     });
 
+    const query = new URLSearchParams(location.search);
+    if (hosted) {
+      try {
+        await change(query.get("source") === "portrait" ? "portrait" : "motion");
+        if (disposed) return;
+        if (state.canSeek && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          state.paused = true;
+          playback();
+        }
+      } catch {
+        await change("portrait");
+        report("The sample clip could not play. Showing the portrait instead.");
+      }
+    }
+    if (disposed) return;
     state.ready = true;
     apply();
     show();
     await buildStrip();
     if (disposed) return;
-    const previewId = hosted ? null : new URLSearchParams(location.search).get("gifts");
+    const previewId = query.get("gifts");
     if (previewId !== null) {
       const item = choices.find(
         (g) =>
@@ -798,8 +825,14 @@ export function useEditor() {
           g.effectId === previewId ||
           g.studio?.some((row) => row.effectId === previewId),
       );
-      show("Gifts");
-      if (!item) report("This effect is not in the local gift library.");
+      if (!hosted) show("Gifts");
+      if (!item)
+        report(
+          hosted
+            ? "This gift is unavailable in the browser demo."
+            : "This effect is not in the local gift library.",
+        );
+      else if (hosted) void playGift({ id: item.id }, true).catch(report);
       else await playGift({ id: item.id }, true);
     }
     if (disposed) return;
@@ -828,6 +861,8 @@ export function useEditor() {
     source?.close();
     layer?.close?.();
     background?.close();
+    capScene?.close();
+    preloads?.close();
     relay?.stop();
     rendererHost?.close();
   }
@@ -864,15 +899,7 @@ export function useEditor() {
         selectMedia,
         run((file: File) => change(kind, file)),
       );
-    else
-      change(kind)
-        .then(() => {
-          if (hosted && !disposed && kind === "motion" && state.source === kind) {
-            setParam("showMesh", 1);
-            show("Face");
-          }
-        })
-        .catch(report);
+    else change(kind).catch(report);
   }
   function drop(e: DragEvent) {
     const file = e.dataTransfer?.files[0];
@@ -920,6 +947,7 @@ export function useEditor() {
       state.paused = !state.paused;
       playback();
     },
+    startCompare: () => rendererHost.compare(true),
     endCompare: () => rendererHost.compare(false),
     full: run(() => canvas.requestFullscreen()),
     connect: run(connect),

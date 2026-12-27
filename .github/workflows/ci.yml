@@ -92,6 +92,9 @@ jobs:
         run: |
           bun scripts/pages.ts
           bun run test:pages
+      - name: Optional Pages checks with real gift media and tracking
+        if: github.event_name == 'workflow_dispatch' && inputs.gifts
+        run: bun run test:pages --gifts --tracking
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

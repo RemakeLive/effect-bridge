@@ -80,7 +80,18 @@ export default defineConfig(({ mode }) => ({
   appType: "mpa",
   base: "./",
   publicDir: false,
-  plugins: [windrust(), vize(), localOutput()],
+  plugins: [
+    windrust(),
+    vize(),
+    localOutput(),
+    mode === "pages" && {
+      name: "pages-editor",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (html) => html.replace("./ui/index.ts", "./ui/studio.ts"),
+      },
+    },
+  ],
   server: { host: "127.0.0.1", cors: false, strictPort: true },
   build: {
     outDir: resolve(mode === "pages" ? "build/pages" : "build/web"),

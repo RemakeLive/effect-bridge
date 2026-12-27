@@ -4,7 +4,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Start with the editor entry only. Never stage web/ or a local model or gift directory.
+// Stage only the public entry. The selected gift files are verified in the browser.
 const out = "build/pages";
 await $`bun x --no-install vite build --mode pages`;
 const html = await readFile(join(out, "index.html"), "utf8");
@@ -42,9 +42,14 @@ for (const name of [
   await include(join(runtime, name), "vendor/mediapipe/" + name);
 }
 const notices = await Promise.all(
-  ["THIRD_PARTY_NOTICES.md", "LICENSE", "node_modules/vue/LICENSE", "LICENSES/MediaPipe.txt"].map(
-    (file) => readFile(file, "utf8"),
-  ),
+  [
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE",
+    "node_modules/vue/LICENSE",
+    "LICENSES/MediaPipe.txt",
+    "web/ui/figtree/OFL.txt",
+    "node_modules/fflate/LICENSE",
+  ].map((file) => readFile(file, "utf8")),
 );
 await writeFile(join(out, "notices.txt"), notices.join("\n\n"));
 const actual = (await readdir(out, { recursive: true, withFileTypes: true }))

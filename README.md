@@ -15,7 +15,13 @@ Apply effects to video frames in Rust or in a browser. Track a face, play a LIVE
 
 ## Try the editor
 
-[Try it in the browser](https://remakelive.github.io/effect-bridge/). Choose **Track head turns** to see the face mesh, or open your own video and adjust the effects. Your media stays in the browser. Tracking and segmentation fetch verified models from Google when enabled. Run the local editor below for gifts, the Studio library and the OBS relay.
+[Open the web editor](https://remakelive.github.io/effect-bridge/). The **Head turns** clip starts with no gift selected. Try [Heart Me](https://remakelive.github.io/effect-bridge/?gifts=7934) or [Cap](https://remakelive.github.io/effect-bridge/?gifts=6104) to follow the face, [Money Gun](https://remakelive.github.io/effect-bridge/?gifts=7168) for a screen animation or [Rose](https://remakelive.github.io/effect-bridge/?gifts=5655) for a tray icon. Each selection replaces the previous gift. Enable **Face → Landmarks · preview only** to see the mesh.
+
+The browser preloads four icons and three archives from TikTok’s CDN and verifies their sizes and SHA-256 hashes. Face tracking and segmentation load models from Google on demand. Your video stays in the browser. See the [web editor guide](docs/editor.md#try-the-web-editor) for animation controls and download troubleshooting.
+
+### Run locally
+
+The local editor adds Hat and Mustache, the searchable gift directory, the Studio library and the OBS relay.
 
 Use Rust 1.100+, Bun 1.4.4 and Node 22+ for the build tools. From the repository root, run the following commands.
 
