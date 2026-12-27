@@ -1,0 +1,68 @@
+[
+  {
+    "id": 5655,
+    "name": "Rose",
+    "type": 1,
+    "diamond_count": 1,
+    "duration": 1000,
+    "primary_effect_id": 0,
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp",
+    "icon_sha256": "6a93376be38ca1f34569ea6c6910a3dda10b26de6ff610927b43091b6b244cce"
+  },
+  {
+    "id": 7934,
+    "name": "Heart Me",
+    "type": 4,
+    "diamond_count": 1,
+    "duration": 3000,
+    "primary_effect_id": 2996,
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/d56945782445b0b8c8658ed44f894c7b~tplv-resize:258:258.webp",
+    "icon_sha256": "658b7a0a55d894e71503eb1da14767db4b2748d8e2412e0aede1f437191d7c29",
+    "archive": "https://sf16-webcast.tiktokcdn.com/obj/maliva/webcast-va/9157439753e8120d06b044bb59ef5bf9.zip",
+    "md5": "9157439753e8120d06b044bb59ef5bf9",
+    "sha256": "97fdd1b2b8f2326c68e2bf1f513a036543b084961a6eaba7fe8c69241e08c640",
+    "sequence": {
+      "frames": 95,
+      "fps": 30
+    }
+  },
+  {
+    "id": 6104,
+    "name": "Cap",
+    "type": 4,
+    "diamond_count": 99,
+    "duration": 3000,
+    "primary_effect_id": 24243,
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6c2ab2da19249ea570a2ece5e3377f04~tplv-obj.webp",
+    "icon_sha256": "292a4b5ffd23c5b11dba066758eb0ff086441d9d1805e90f01b11464fb3aa63f",
+    "archive": "https://sf16-webcast.tiktokcdn.com/obj/alisg/webcast-sg/resource/precompiled.2e197570d739266bf3f4e45fd2052adf.zip",
+    "md5": "2e197570d739266bf3f4e45fd2052adf",
+    "sha256": "62269f1da094e7e44357e75b16bf5c0469aff5d4e44f43f7b46d7cd4f740c46e"
+  },
+  {
+    "id": 7168,
+    "name": "Money Gun",
+    "type": 2,
+    "diamond_count": 500,
+    "duration": 1000,
+    "primary_effect_id": 7839,
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/e0589e95a2b41970f0f30f6202f5fce6~tplv-obj.webp",
+    "icon_sha256": "8818690442dd3a9b32a4620d4fe7ad6bd28f9260e6c6f0cca29084f278a8788c",
+    "archive": "https://sf16-webcast.tiktokcdn.com/obj/maliva/webcast-va/resource/313272a08908320674c6d121efa39576.zip",
+    "md5": "313272a08908320674c6d121efa39576",
+    "sha256": "6bba4eb38ab0be8cdcc8c8e317f6a070a0d9bf289e43910b0f16b93e637555f2"
+  },
+  {
+    "id": 6427,
+    "name": "Hat and Mustache",
+    "type": 4,
+    "diamond_count": 99,
+    "duration": 3000,
+    "primary_effect_id": 90250,
+    "icon": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/2f1e4f3f5c728ffbfa35705b480fdc92~tplv-obj.webp",
+    "icon_sha256": "3a4d1d0159e12a3b5d8b96fef90aad070cb0d492663ff24c58686a9aaf192501",
+    "archive": "https://sf16-webcast.tiktokcdn.com/obj/alisg/webcast-sg/resource/precompiled.0e9c6405bc1329f5728d166e54879a25.zip",
+    "md5": "0e9c6405bc1329f5728d166e54879a25",
+    "sha256": "6ab32e535742474da5fa03882687a8336308f8696e503582c9bb56cc53d454ea"
+  }
+]

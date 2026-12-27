@@ -1,0 +1,12 @@
+[
+  {"key":"faceAnchor","value":1},
+  {"key":"followFace","value":0},
+  {"key":"overlayWidth","value":0.13},
+  {"key":"overlayX","value":0.1},
+  {"key":"overlayY","value":0.78},
+  {"key":"rotation","value":0},
+  {"key":"overlayOpacity","value":1},
+  {"key":"fps","value":30},
+  {"key":"seconds","value":1},
+  {"effectPath":"gift/5655","asset":"sticker"}
+]

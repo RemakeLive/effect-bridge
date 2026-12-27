@@ -1,0 +1,7 @@
+[
+  {"key":"enable_chroma_key","value":1},
+  {"key":"chroma_key_g","value":255},
+  {"key":"similarity","value":32},
+  {"key":"smoothness","value":10},
+  {"key":"spill","value":18}
+]

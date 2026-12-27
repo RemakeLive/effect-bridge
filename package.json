@@ -1,0 +1,82 @@
+{
+  "name": "@remakelive/effect-bridge",
+  "version": "0.1.0",
+  "description": "Browser video effects and face-tracked gifts with Rust, WebAssembly, WebGL and an optional local OBS relay",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RemakeLive/effect-bridge.git"
+  },
+  "bugs": "https://github.com/RemakeLive/effect-bridge/issues",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./web/index.js",
+  "types": "./web/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./web/index.d.ts",
+      "import": "./web/index.js"
+    },
+    "./node": {
+      "types": "./node/index.d.ts",
+      "import": "./node/index.js"
+    },
+    "./wasm": "./web/pkg/effect_bridge_bg.wasm"
+  },
+  "files": [
+    "node/*.js",
+    "node/index.d.ts",
+    "web/*.js",
+    "web/index.d.ts",
+    "web/index.html",
+    "web/obs.html",
+    "web/style.css",
+    "web/head-turns.mp4",
+    "web/portrait.jpg",
+    "web/pkg/effect_bridge.js",
+    "web/pkg/effect_bridge_bg.wasm",
+    "web/pkg/*.d.ts",
+    "docs/web-sdk.md",
+    "docs/live.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "examples/live.mjs"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --out-dir web/pkg --no-pack --no-opt . --locked --no-default-features",
+    "models": "node scripts/setup-tracking.mjs",
+    "import": "cargo run --bin import --",
+    "start": "node scripts/serve.mjs",
+    "test": "node tests/browser.mjs",
+    "render": "node scripts/render.mjs",
+    "test:tracking": "node tests/tracking.mjs",
+    "test:library": "node tests/library.mjs",
+    "test:motion": "node tests/motion.mjs web/portrait.jpg",
+    "test:gifts": "node tests/gifts.mjs",
+    "test:signer": "node tests/signer-routing.mjs && node tests/signer.mjs",
+    "test:rea": "node scripts/check-studio.mjs",
+    "gifts": "python3 scripts/setup-gifts.py",
+    "test:turns": "node tests/head-turns.mjs",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:unit": "node tests/signer-routing.mjs && node --test tests/relay.mjs",
+    "test:sdk": "node tests/sdk.mjs",
+    "test:relay": "node tests/relay-browser.mjs",
+    "test:assets": "npm run test:sdk -- --gifts && npm run test:gifts && npm run test:motion && npm run test:turns && npm run test:relay",
+    "test:package": "node scripts/check-package.mjs",
+    "package": "node scripts/package.mjs",
+    "postbuild": "node scripts/prepare-wasm.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "playwright": "1.66.1",
+    "@mediapipe/tasks-vision": "0.10.34",
+    "typescript": "6.0.3"
+  }
+}

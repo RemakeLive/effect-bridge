@@ -1,0 +1,71 @@
+# Regalos de TikTok LIVE en Effect Bridge
+
+[Probar Heart Me](http://127.0.0.1:8795/?gifts=7934) · [Probar la gorra](http://127.0.0.1:8795/?gifts=6104) · [Probar el sombrero y bigote](http://127.0.0.1:8795/?gifts=6427)
+
+Desde `effect-bridge/`, inicia el editor con `npm start`. Para una instalación nueva, sigue los [pasos de preparación](docs/editor.md#run-locally). Los enlaces usan el puerto local predeterminado.
+
+## Ver el seguimiento y la animación por separado
+
+1. Abre uno de los regalos. **Head turns** reproduce en bucle un vídeo de 8,5 segundos con giros reales a ambos lados. **Portrait** deja una imagen fija. También puedes usar **Camera** u **Open media**.
+2. En **Gifts**, activa **Landmarks · preview only** para ver los 478 puntos del rostro. El indicador **Yaw** bajo el vídeo estima el giro horizontal de la cabeza en grados. La malla y el indicador quedan fuera de la grabación y de OBS.
+3. Para comprobar el anclaje, selecciona Heart Me y mueve la barra de **Gifts** hasta **66 / 95**. El corazón queda en ese fotograma y sigue la frente mientras la persona gira. **Resume** reanuda el regalo. Para comprobar la animación con la cabeza quieta, pausa el vídeo con el botón que está debajo de la imagen.
+4. Al seleccionar un regalo puedes verlo continuamente. **Play once** lo reinicia, aplica su duración y retira la capa al terminar. **Keep preview** conserva la vista previa. **Remove** quita el regalo.
+5. Abre **Source files & IDs** para consultar los archivos y los dos identificadores. El `giftId` identifica lo que se envió. El `primaryEffectId` identifica el paquete visual asociado. Una miniatura WebP sirve para el selector y puede ser el único recurso de un regalo.
+
+## Qué contiene cada regalo
+
+| Regalo | ID de regalo | Efecto | Archivos dentro de `web/live-gifts/` | Comportamiento |
+| --- | ---: | ---: | --- | --- |
+| [Rose](http://127.0.0.1:8795/?gifts=5655) | 5655 | 0 | `5655.webp` | Tipo 1. Aparece el icono durante 1 s. Esta entrada del catálogo carece de efecto facial. |
+| [Heart Me](http://127.0.0.1:8795/?gifts=7934) | 7934 | 2996 | `7934/000.png` a `7934/094.png` | Tipo 4. El corazón animado sigue la frente. Si falta el rostro se reproduce en una posición fija de la pantalla. |
+| [Cap](http://127.0.0.1:8795/?gifts=6104) | 6104 | 24243 | `cap.bin`, `cap-occluder.bin`, `cap.jpg` | Tipo 4. La gorra 3D gira con la cabeza. El evento normal dura 3 s. |
+| [Money Gun](http://127.0.0.1:8795/?gifts=7168) | 7168 | 7839 | `7168.mp4` | Tipo 2. Vídeo de pantalla con 116 fotogramas a 30 fps, unos 3,87 s. No requiere rostro. |
+| [Hat and Mustache](http://127.0.0.1:8795/?gifts=6427) | 6427 | 90250 | `hat.bin`, `hat-occluder.bin`, `hat.png`, `mustache.bin`, `mustache.png` | Tipo 4. El sombrero vaquero y el bigote son dos piezas de la misma escena 3D. El evento normal dura 3 s. |
+
+**Heart Me** usa los 95 PNG del [paquete original de TikTok](https://sf16-webcast.tiktokcdn.com/obj/maliva/webcast-va/9157439753e8120d06b044bb59ef5bf9.zip). Los primeros fotogramas son transparentes. La vista previa recorre toda la secuencia en unos 3,17 s. El evento estándar dura 3000 ms y abarca los índices 0 a 89 a 30 fps. La frecuencia de la pantalla o del vídeo exportado determina cuántos fotogramas llegan a verse.
+
+**Money Gun** guarda el color a la izquierda y la máscara de transparencia a la derecha. Si abres el MP4 directamente verás las dos mitades. El editor las combina con WebGL. El evento termina al finalizar el vídeo, aunque la duración del catálogo sea 1000 ms.
+
+**Los dos sombreros** usan la geometría y las texturas extraídas de sus escenas. La malla `occluder` representa la cabeza y oculta las partes que quedan detrás de ella. La pose de MediaPipe mueve las piezas en tiempo real. Si se pierde la cara, las piezas se ocultan. Su iluminación y posición pueden diferir de LIVE Studio.
+
+## De dónde salen los archivos
+
+El [catálogo local](web/tiktok-gifts.json) guarda los IDs, las URL del CDN y las sumas SHA-256 de los archivos. Los datos se contrastaron con la [lista pública de regalos](https://raw.githubusercontent.com/antiops/tiktok-trending-data/main/live-gift-details.json), el [catálogo de TikTok](https://webcast.tiktok.com/webcast/gift/list/?aid=1988&app_language=en&device_platform=web&room_id=7300000000000000001) y la [ficha de efecto de Heart Me](https://webcast.tiktokv.com/webcast/assets/effects/?aid=8311&effect_ids=2996&effect_sdk_version=21.7.0&video_types=h264%2Cwebm_480p%2Cwebm_480p_lowfps). El catálogo puede cambiar según la región y la fecha.
+
+Al ejecutar `npm run gifts`, el [instalador](scripts/setup-gifts.py) verifica el contenido descargado, guarda los ZIP originales en `target/probes/common/<effectId>.zip` y prepara los recursos para el navegador en `web/live-gifts/`. Ambas rutas son locales y están excluidas de Git. Los paquetes de cámara de **Studio library** se importan por separado con `npm run import`. Un paquete de cámara por sí solo no identifica un regalo de LIVE.
+
+## Qué aporta tiktok-signer
+
+El [decodificador de eventos](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/tiktok-live/src/events.ts#L419-L499) ya extrae `giftId`, `giftType`, `primaryEffectId`, `colorEffectId` y `duration` cuando el mensaje los incluye. También puede traer un enlace, una suma MD5, variantes de vídeo y referencias a componentes. Para ciertos paquetes personalizados solo expone recuentos e identificadores. El evento normalizado por sí solo no garantiza que esté disponible toda la escena.
+
+La [consulta del catálogo](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/crates/ttl-sign-core/src/room.rs#L317-L369) sigue otra ruta. En la revisión `a7d6a2d` descartaba el ID del efecto y la duración. El [PR #28 de tiktok-signer](https://github.com/RemakeLive/tiktok-signer/pull/28) conserva ambos campos en el catálogo de Rust y JavaScript, el servidor y el SDK. Así una aplicación puede saber qué recurso preparar antes de que llegue el regalo. El editor actual también funciona con los eventos de la versión anterior.
+
+La división recomendada es que **tiktok-signer** entregue eventos y referencias de recursos, y que **Effect Bridge** verifique, guarde y reproduzca los archivos con Rust/WASM, MediaPipe y WebGL. Así el cliente de eventos puede funcionar también sin GPU. El editor selecciona recursos instalados y evita descargar enlaces arbitrarios de un evento o ejecutar scripts de paquetes.
+
+### Probar un evento
+
+En la consola del editor, este ejemplo reproduce el Heart Me estándar una sola vez.
+
+```js
+await window.effectBridge.playSignerGift({
+  type: "gift",
+  giftId: "7934",
+  giftType: 4,
+  primaryEffectId: "2996",
+  duration: 3000
+})
+```
+
+También puedes usar **Gifts → Replay signer JSON** con `target/probes/events/7934.json`, generado por `npm run test:signer`. La prueba usa el decodificador real y mensajes de prueba construidos con datos del catálogo. No se conectó a una sala LIVE.
+
+Si tu aplicación ya tiene un emisor con métodos `on` y `off` en la misma página, usa `const desconectar = window.effectBridge.bindSigner(emisor)`. Llama a `desconectar()` para dejar de escuchar. Si el SDK corre en Node, puedes pasar el emisor a [`startEditor({ gifts: live })`](docs/live.md). El editor recibe los campos necesarios para elegir el regalo por un canal local y separado de OBS. Para ensayarlo sin una cuenta, ejecuta `node examples/live.mjs`, abre el enlace privado que imprime y pulsa Enter en la terminal. El editor no abre una sesión de TikTok.
+
+El [adaptador](web/signer.js) acepta campos de Rust y JavaScript. Ignora el historial, da prioridad a la variante de color y rechaza tipos o efectos incompatibles y composiciones personalizadas no instaladas. Admite una persona y una capa de regalo a la vez. Cada evento aceptado sustituye la capa actual.
+
+## OBS, exportación y pruebas
+
+- Para OBS, usa **OBS output**, copia la URL generada y añádela como **Fuente de navegador**. Activa **Transparent layer only** para enviar únicamente el regalo. Conserva el editor abierto y visible. Si superpones el resultado a otra captura, alinea la relación de aspecto, el recorte y el espejo de ambas fuentes.
+- Para exportar un ejemplo, ejecuta `npm run render -- web/head-turns.mp4 presets/heart-me.json heart-me.mp4`. El preset mantiene la capa durante el vídeo. El comparativo de esta sesión está en `output/tracking-demo.mp4`.
+- `npm run test:turns` analiza el vídeo completo. En la prueba local hubo detección en 102 de 102 fotogramas. En 9, se repitió la búsqueda sobre un recorte alrededor de la última posición de la cabeza. El giro estimado fue de −53° a +39°. La prueba también comprueba que un fotograma vacío borre la detección. Mide continuidad en este vídeo, sin certificar la precisión del ajuste en otras caras o cámaras.
+
+El vídeo de prueba procede de [Intel IoT DevKit, Head pose face detection](https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se usó el fragmento de 00:40 a 00:48,5 sin audio, a 768 × 432 y 12 fps. El comparativo recorta el encuadre y superpone los tres efectos. Conserva el crédito del vídeo al compartirlo.

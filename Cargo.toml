@@ -1,0 +1,43 @@
+[package]
+name = "effect-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+description = "Portable video effects, a CPU RGBA filter and a WebAssembly frame planner for face-tracked overlays"
+repository = "https://github.com/RemakeLive/effect-bridge"
+readme = "README.md"
+keywords = ["video", "wasm", "obs", "effects", "streaming"]
+categories = ["multimedia::video", "wasm"]
+include = ["/src/**", "/tests/*.rs", "/examples/*.rs", "/docs/native.md", "/LICENSE", "/README.md", "/THIRD_PARTY_NOTICES.md", "/Cargo.lock"]
+
+[features]
+default = ["cli"]
+cli = ["dep:image"]
+
+[[bin]]
+name = "filter"
+required-features = ["cli"]
+
+[[bin]]
+name = "import"
+required-features = ["cli"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.126"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg", "webp"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"

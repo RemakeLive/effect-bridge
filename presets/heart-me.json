@@ -1,0 +1,13 @@
+[
+  {"key":"faceAnchor","value":2},
+  {"key":"followFace","value":1},
+  {"key":"heartMeFallback","value":1},
+  {"key":"overlayWidth","value":0.92},
+  {"key":"overlayX","value":0.5},
+  {"key":"overlayY","value":0.08},
+  {"key":"rotation","value":0},
+  {"key":"overlayOpacity","value":1},
+  {"key":"fps","value":30},
+  {"key":"seconds","value":3},
+  {"effectPath":"gift/7934","asset":"sticker"}
+]

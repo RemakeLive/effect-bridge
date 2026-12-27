@@ -1,0 +1,16 @@
+/target/
+/web/pkg/
+/web/library/
+/web/vendor/
+/web/models/
+/node_modules/
+/test-results/
+/output/
+/web/live-gifts/
+/dist/
+/*.tgz
+/integrations/*.patch
+.env
+.env.*
+*.log
+__pycache__/
