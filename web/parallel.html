@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Parallel gifts · Effect Bridge</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      overflow: auto;
+      height: auto;
+      display: block;
+    }
+    article {
+      width: min(92%, 880px);
+      margin: 4vh auto;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    h2 {
+      width: 78px;
+      font-size: 14px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .row > span {
+      margin-left: auto;
+      color: var(--mint);
+    }
+    a {
+      color: var(--mint);
+    }
+    canvas {
+      display: block;
+      background: #16171a;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+    }
+    button[aria-pressed="true"] {
+      border-color: var(--mint);
+      background: #213531;
+    }
+    img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+    p,
+    footer {
+      color: var(--dim);
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+    footer {
+      font-size: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+    @media (max-width: 540px) {
+      h2 {
+        width: 100%;
+      }
+      button {
+        padding: 5px 8px;
+      }
+      .row {
+        gap: 5px;
+      }
+    }
+  </style>
+  <article>
+    <div class="row">
+      <h1>Parallel gifts</h1>
+      <a href="./?gifts">Open editor</a>
+    </div>
+    <p>Pick a gift in each row. Each layer loops until you replace or clear it.</p>
+    <video hidden src="head-turns.mp4" muted playsinline loop></video>
+    <canvas width="768" height="432" aria-label="Video with face and screen gifts"></canvas>
+    <div class="row">
+      <button id="pause" disabled>Pause video</button>
+      <span id="info" role="status">Loading example…</span>
+    </div>
+    <div class="row" id="face"><h2>Face</h2></div>
+    <div class="row" id="screen"><h2>Screen</h2></div>
+    <p id="error" role="alert" hidden></p>
+    <footer>
+      <a
+        href="https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4"
+        >Intel IoT DevKit · Head pose</a
+      >
+      · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      · Resized silent excerpt, 00:40–00:48.5. Gift overlays rendered locally.
+    </footer>
+  </article>
+  <script type="module">
+    import { createEffectBridge } from "./index.js";
+    const video = document.querySelector("video");
+    const info = document.querySelector("#info");
+    const pause = document.querySelector("#pause");
+    const report = (error) => {
+      const notice = document.querySelector("#error");
+      notice.hidden = false;
+      notice.textContent = error.message || String(error);
+      if (info.textContent === "Loading example…") info.textContent = "Example unavailable";
+    };
+    async function start() {
+      const fx = await createEffectBridge(document.querySelector("canvas"), {
+        giftMode: "parallel",
+        onError: report,
+      });
+      let frame;
+      window.addEventListener(
+        "pagehide",
+        () => {
+          cancelAnimationFrame(frame);
+          video.pause();
+          fx.dispose();
+        },
+        { once: true },
+      );
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) location.reload();
+      });
+      const gifts = await fx.listGifts();
+      if (!gifts.length) throw Error("Run npm run models and npm run gifts, then reload.");
+      for (const slot of ["face", "screen"]) {
+        const row = document.getElementById(slot);
+        const options = gifts.filter((gift) => (gift.giftType === 4) === (slot === "face"));
+        for (const gift of [...options, null]) {
+          const button = document.createElement("button");
+          if (gift) {
+            const icon = new Image();
+            icon.src = "./live-gifts/" + gift.id + ".webp";
+            icon.alt = "";
+            button.append(icon);
+          }
+          button.append(gift?.name ?? "Clear");
+          button.dataset.id = gift?.id ?? "";
+          button.onclick = () => {
+            document.querySelector("#error").hidden = true;
+            if (gift) fx.playGift(gift.id, { loop: true }).catch(report);
+            else fx.stopGift(slot);
+          };
+          row.append(button);
+        }
+      }
+      await video.play();
+      pause.disabled = false;
+      pause.onclick = async () => {
+        if (video.paused) await video.play();
+        else video.pause();
+        pause.textContent = video.paused ? "Resume video" : "Pause video";
+      };
+      const buttons = document.querySelectorAll("button[data-id]");
+      function draw(ms) {
+        const { giftIds, status } = fx.render(video, ms);
+        for (const button of buttons) {
+          const selected = (giftIds[button.parentElement.id] ?? "") === button.dataset.id;
+          if (button.getAttribute("aria-pressed") !== String(selected))
+            button.setAttribute("aria-pressed", String(selected));
+        }
+        if (info.textContent !== status) info.textContent = status;
+        frame = requestAnimationFrame(draw);
+      }
+      await Promise.all(["6104", "7168"].map((id) => fx.playGift(id, { loop: true })));
+      frame = requestAnimationFrame(draw);
+    }
+    start().catch(report);
+  </script>
+</html>

@@ -2,6 +2,9 @@
 precision highp float;
 uniform vec4 u[18];
 uniform sampler2D source, mask, grade, sticker, background, foundation, clearSkin;
+uniform sampler2D screenGift;
+// Normalized anchor, width, packed-alpha flag. Zero width disables the top layer.
+uniform vec4 screenLayout;
 uniform bool hasMask, hasBackground, hasClear, hasFoundation, compare, packedAlpha;
 in vec2 uv;
 out vec4 color;
@@ -43,6 +46,24 @@ vec3 soften(vec2 p,vec3 src,float radius,float edge) {
         weight+=w;
     }
     return sum/weight;
+}
+// AlphaPlayer stores RGB and matte side by side. Both slots share the same
+// fit and straight-alpha compositing rules, even on a transparent canvas.
+vec4 sampleGift(sampler2D tex,vec2 p,vec2 anchor,float width,float angle,bool split,float opacity) {
+    vec2 size=vec2(textureSize(tex,0));
+    if(split) {
+        size.x*=.5;
+        width*=min(1.,resolution.y*size.x/(resolution.x*size.y));
+    }
+    vec2 pos=rotate(-angle)*((p-anchor)*resolution)/(width*size/size.x)+.5;
+    if(any(lessThan(pos,vec2(0.))) || any(greaterThan(pos,vec2(1.)))) return vec4(0.);
+    vec4 layer;
+    if(split) {
+        vec2 rgb=vec2(clamp(pos.x,.5/size.x,1.-.5/size.x)*.5,pos.y);
+        layer=vec4(texture(tex,rgb).rgb,texture(tex,rgb+vec2(.5,0.)).r);
+    } else layer=texture(tex,pos);
+    layer.a*=opacity;
+    return layer;
 }
 void main() {
     vec2 p=uv;
@@ -127,22 +148,10 @@ void main() {
             w=u[13].z*faceWidth;
             angle+=u[0].w;
         }
-        vec2 size=vec2(textureSize(sticker,0));
-        // AlphaPlayer v1 stores RGB and matte side by side. Fit its portrait
-        // inside the output without stretching the gift in landscape video.
-        if(packedAlpha) {
-            size.x*=.5;
-            w*=min(1.,resolution.y*size.x/(resolution.x*size.y));
-        }
-        vec2 pos=rotate(-angle)*((p-anchor)*resolution)/(w*size/size.x)+.5;
-        if(all(greaterThanEqual(pos,vec2(0.))) && all(lessThanEqual(pos,vec2(1.)))) {
-            vec4 layer;
-            if(packedAlpha){
-                vec2 rgb=vec2(clamp(pos.x,.5/size.x,1.-.5/size.x)*.5,pos.y);
-                layer=vec4(texture(sticker,rgb).rgb,texture(sticker,rgb+vec2(.5,0.)).r);
-            } else layer=texture(sticker,pos);
-            layer.a*=u[13].w;
-            color=over(color,layer);
-        }
+        color=over(color,sampleGift(sticker,p,anchor,w,angle,packedAlpha,u[13].w));
+    }
+    if(screenLayout.z>0.) {
+        color=over(color,sampleGift(screenGift,p,screenLayout.xy,
+                                   screenLayout.z*resolution.x,0.,screenLayout.w>.5,1.));
     }
 }

@@ -1,7 +1,11 @@
 /** A video, image or canvas ready for drawing. The caller owns its lifetime. */
 export type FrameSource = HTMLVideoElement | HTMLImageElement | HTMLCanvasElement;
 
+export type GiftSlot = "face" | "screen";
+
 export interface EffectBridgeOptions {
+  /** Defaults to replace. Parallel mode gives face and screen gifts independent lifetimes. */
+  giftMode?: "replace" | "parallel";
   /** Trusted directory containing catalog.json and prepared gift media. */
   giftsBaseUrl?: string | URL;
   /** Trusted directory containing the MediaPipe JS runtime, wasm/ and models. */
@@ -27,8 +31,10 @@ export interface FrameResult {
   landmarks: number;
   /** Estimated horizontal rotation in degrees. */
   yaw: number | null;
-  /** Includes a gift waiting for a face. */
+  /** Most recently selected active gift, including a gift waiting for a face. */
   giftId: string | null;
+  /** Present in parallel mode. */
+  giftIds?: Record<GiftSlot, string | null>;
 }
 
 export interface GiftInfo {
@@ -70,7 +76,8 @@ export interface EffectBridge {
   playSignerGift(event: unknown): Promise<boolean>;
   /** Attach an existing emitter. Call the returned function to detach it. */
   bindSigner(emitter: GiftEmitter): () => void;
-  stopGift(): void;
+  /** Cancel all active and pending gifts, or one slot in parallel mode. */
+  stopGift(slot?: GiftSlot): void;
   dispose(): void;
 }
 

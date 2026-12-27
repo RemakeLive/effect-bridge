@@ -44,7 +44,17 @@ export async function renderer(canvas, report, { modelsBaseUrl, wasmUrl } = {}) 
   const uniforms = loc("u[0]");
   const compare = loc("compare");
   const packed = loc("packedAlpha");
-  const units = ["source", "mask", "grade", "sticker", "background", "foundation", "clearSkin"];
+  const screenLayout = loc("screenLayout");
+  const units = [
+    "source",
+    "mask",
+    "grade",
+    "sticker",
+    "background",
+    "foundation",
+    "clearSkin",
+    "screenGift",
+  ];
   const flags = {
     mask: "hasMask",
     background: "hasBackground",
@@ -130,7 +140,7 @@ export async function renderer(canvas, report, { modelsBaseUrl, wasmUrl } = {}) 
     }
     return state >> 2;
   }
-  function draw(src, time, layer) {
+  function draw(src, time, layer, screen) {
     const still = src instanceof HTMLImageElement ? src.currentSrc : null;
     const unchanged = still && still === stillSrc;
     if (tracker && !unchanged && time - last >= (mode & 1 ? 30 : 50)) {
@@ -186,6 +196,16 @@ export async function renderer(canvas, report, { modelsBaseUrl, wasmUrl } = {}) 
     }
     lastModel = layer?.timed ? null : layer?.model;
     gl.uniform1i(packed, !!layer?.asset?.packedAlpha);
+    if (screen && loaded.screenGift) {
+      const { overlayX, overlayY, overlayWidth } = screen.placement;
+      gl.uniform4f(
+        screenLayout,
+        overlayX,
+        overlayY,
+        overlayWidth,
+        screen.asset.packedAlpha ? 1 : 0,
+      );
+    } else gl.uniform4f(screenLayout, 0, 0, 0, 0);
     if (!loaded.grade) frame[7 * 4 + 1] = 0;
     if (!loaded.sticker) frame[13 * 4 + 3] = 0;
     gl.uniform4fv(uniforms, frame);
