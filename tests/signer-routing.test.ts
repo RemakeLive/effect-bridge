@@ -78,6 +78,10 @@ test("LIVE catalog routing requires consistent gift and effect metadata", () => 
 test("Heart Me skips unsupported variants, malformed identifiers and history", () => {
   assert.deepEqual(resolve(heart), { type: 4, id: "7934", duration: 3000 });
   assert.equal(resolve({ ...heart, color_effect_id: "999" }), null);
+  assert.equal(resolve({ ...heart, primary_effect_id: "20019" }), null);
+  assert.equal(resolve({ ...heart, color_id: "1" }), null);
+  assert.equal(resolve({ ...heart, colorId: "1", colorEffectId: "2996" }), null);
+  assert.equal(resolve({ ...heart, colorId: 0, color_effect_id: "2996" })?.id, "7934");
   assert.equal(
     resolve({
       ...heart,

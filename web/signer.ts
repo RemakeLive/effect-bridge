@@ -53,13 +53,18 @@ export function resolveSignerGift(
   for (const value of [
     event.giftId ?? event.gift_id,
     event.primaryEffectId ?? event.primary_effect_id,
+    event.colorId ?? event.color_id,
     event.colorEffectId ?? event.color_effect_id,
     effect.prefabTemplateAssetId ?? effect.prefab_template_asset_id,
   ]) {
     if (value != null && value !== 0 && value !== "0" && !decimal(value)) return null;
   }
   const color = decimal(event.colorEffectId ?? event.color_effect_id);
-  const primary = color ?? decimal(event.primaryEffectId ?? event.primary_effect_id);
+  const base = decimal(event.primaryEffectId ?? event.primary_effect_id);
+  // Both signer decoders fall back to the primary effect if a requested
+  // color is missing. No installed gift verifies a same-ID color mapping.
+  if (decimal(event.colorId ?? event.color_id) && (!color || color === base)) return null;
+  const primary = color ?? base;
   const template = decimal(effect.prefabTemplateAssetId ?? effect.prefab_template_asset_id);
   const giftId = decimal(event.giftId ?? event.gift_id);
   const prefabIds = effect.prefabAssetIds ?? effect.prefab_asset_ids;

@@ -35,6 +35,7 @@ const required = new Set([
   "build/web/index.html",
   "build/web/obs.html",
   "build/web/parallel.html",
+  "build/web/directory.html",
   "build/web/head-turns.mp4",
   "build/web/portrait.jpg",
   "build/web/pkg/effect_bridge_bg.wasm",
@@ -50,7 +51,7 @@ async function inventory(tarball: string) {
   // Only ship the hashed chunks and styles referenced by Vite's entry pages.
   // The editor and SDK must share the one WASM binary in web/pkg.
   const allowed = new Set(required);
-  for (const page of ["index", "parallel", "obs"]) {
+  for (const page of ["index", "parallel", "directory", "obs"]) {
     const html = await files.get("package/build/web/" + page + ".html")?.text();
     assert.ok(html, "Missing HTML for " + page);
     assert.match(html, new RegExp('src="\\./app-' + page + '-[\\w-]{8}\\.js"'));

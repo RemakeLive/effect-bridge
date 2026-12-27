@@ -40,6 +40,8 @@ The loopback server reads prepared assets from `web/`. Reload the editor after i
 
 ## TikTok LIVE gifts
 
+Open [Gifts → Directory](http://127.0.0.1:8795/directory.html) to search the [regional gift snapshot](gifts/README.md) by name, ID, color or model. **Supported** shows which primary entries have playback code. The remaining rows are metadata only.
+
 [Guía en español de regalos, animaciones y tiktok-signer](../REGALOS.md)
 
 Open [Gifts](http://127.0.0.1:8795/?gifts) to watch a person turn left and right in **Head turns**. Choose **Portrait** for a [still test image](../portrait.md), **Camera** or **Open media** for your own source. Append `&source=portrait` to a gift link for the still. **Yaw** estimates the head angle. **Landmarks · preview only** draws the 478 tracked points in the editor. OBS and recordings omit these diagnostics.
@@ -70,7 +72,7 @@ For a local PNG, video or Studio sequence, choose **Layer → Open overlay** or 
 
 ### Replay with tiktok-signer
 
-**Gifts → Replay signer JSON** accepts a normalized event or a full envelope from [RemakeLive/tiktok-signer](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/docs/14-event-contracts.md). A host can call the same adapter. It handles Rust snake_case and JS camelCase, ignores history and rejects conflicting gift types or primary IDs. The adapter never downloads an event-supplied URL or executes package code. Keep large IDs as strings.
+**Gifts → Replay signer JSON** accepts a normalized event or a full envelope from [RemakeLive/tiktok-signer](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/docs/14-event-contracts.md). A host can call the same adapter. It handles Rust snake_case and JS camelCase, ignores history and rejects conflicting gift types or primary IDs. The adapter never downloads an event-supplied URL or executes package code. Keep large IDs as strings.
 
 In the editor's browser console, run the first call to play Cap. The [typed editor API](../web/editor-api.d.ts) also supports direct local IDs and cancellation.
 
@@ -89,7 +91,7 @@ window.effectBridge.stopGift();
 
 Use `const unbind = window.effectBridge.bindSigner(emitter)` with an existing browser-side emitter that implements `.on("gift", handler)` and `.off("gift", handler)`. Call `unbind()` to detach it. For an existing host process, use the [local gift relay](live.md#use-an-existing-live-connection). Explicit color effects take precedence over the primary ID. Unsupported personalized prefab bundles are skipped.
 
-The [pinned event decoder](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/tiktok-live/src/events.ts#L419-L499) already exposes effect metadata when present. The [tiktok-signer change in PR #28](https://github.com/RemakeLive/tiktok-signer/pull/28) preserves `primaryEffectId` and `duration` in the separate discovery catalog. Playback in this editor works with the original event format.
+The [pinned event decoder](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/packages/tiktok-live/src/events.ts#L419-L499) already exposes effect metadata when present. The [tiktok-signer change in PR #28](https://github.com/RemakeLive/tiktok-signer/pull/28) preserves `primaryEffectId` and `duration` in the separate discovery catalog. Playback in this editor works with the original event format.
 
 The optional Studio importer reads four fields from the local `loki_effect` table using `sqlite3 -readonly`. The Wine default locates `data.db` automatically. For other installations, pass `bun run import --studio-db /path/to/data.db /path/to/effect/effect /path/to/assets`. The local sample matched 66 rows to 52 cached folders. Camera presets remain in **Studio library**. They have their own effect IDs and stay out of the gift catalog. Explicit type 4 events can still resolve an imported camera layer by effect ID, prefab template ID or package digest.
 
@@ -107,7 +109,7 @@ bun run test
 - `bun run check` verifies formatting, lint, TypeScript, Vue and Vize diagnostics and Bun unit tests. `bun run test` exercises the SDK and editor with a simulated camera and a real WebGL context.
 - After `bun run models` and `bun run gifts`, use `bun run test:assets` to test real installed media, the parallel Vue demo, tracking and relay playback. `bun run test:library` requires `bun run import`.
 - `bun run test:rea` uses REA 7.1.0 for static analysis of six isolated camera gift handlers from Studio 1.42.0 and three animation/input scripts from the cached Neon Visor package. It uses Acorn to delimit the handlers without executing the bundle. Optional positional paths point to the app root and the visor's AmazingFeature directory. The evidence is under the ignored `target/probes`.
-- `bun run test:signer` needs Git, Cargo, the installed gifts, WASM, models and Playwright Chromium. It checks out the pinned decoder in `target/probes/signer-test`, checks the upstream Rose and unknown gift fixtures, then replays five **synthetic** protobuf messages with the catalog fields. It measures transparent pixels and expiry in the browser. The generated events for **Replay signer JSON** are in `target/probes/events/<giftId>.json`. The corresponding **Load preset** files are in `presets/`.
+- `bun run test:signer` needs Git, Cargo, the installed gifts, WASM, models and Playwright Chromium. It checks out the merged decoder in `target/probes/signer-test-<revision>`, verifies discovery for 893 gifts, checks the upstream Rose and unknown gift fixtures, and replays catalog-based protobuf messages including 80 color selections. The inputs are synthetic. It measures visible pixels and expiry for the five installed gifts in the browser. The generated events for **Replay signer JSON** are in `target/probes/events/<giftId>.json`. The corresponding **Load preset** files are in `presets/`.
 - `bun run test:motion` measures movement, scale, roll, loss and reacquisition for a reference marker and both installed models. `bun run test:gifts` checks the five-item grid, hat and mustache placement, transparent output, timer and preset round trip.
 - `bun run test:turns` decodes all 102 Head turns frames, checks detection through both profiles and verifies clearing on empty input. It also tests the independent gift timelines and Heart Me screen fallback.
 - The first run of these checks downloads tooling and source dependencies. No TikTok credentials, account or LIVE connection are needed. Keep generated evidence and the copied package assets local.

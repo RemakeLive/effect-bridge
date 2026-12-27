@@ -1,0 +1,110 @@
+giftId	name	colorId	colorName	isDefault	pickerDefault	effectId	resourceType	face	videoFormats	requirements	models	kind
+5509	Sunglasses	1	Lightning Purple	1		24269	5	1			tt_face tt_face_extra	color
+5509	Sunglasses	2	Sakura Pink	0		23336	5	1			tt_face tt_face_extra	color
+5509	Sunglasses	3	Rock Blue	0		23337	5	1			tt_face tt_face_extra	color
+5509	Sunglasses	4	Sunny Orange	0		23338	5	1			tt_face tt_face_extra	color
+5659	Paper Crane	1	Sky Blue	1		217	4	0	h264			color
+5659	Paper Crane	2	Dreamy Pink	0		453	4	0	h264			color
+5659	Paper Crane	3	Hopeful Orange	0		454	4	0	h264			color
+5659	Paper Crane	4	Mystery Purple	0		455	4	0	h264			color
+5765	Motorcycle	1	Lime Green	1		486	4	0	h264			color
+5765	Motorcycle	2	Hot Pink	0		487	4	0	h264			color
+5765	Motorcycle	3	Electric Blue	0		488	4	0	h264			color
+5765	Motorcycle	4	Lightning Purple	0		489	4	0	h264			color
+5765	Motorcycle	5	Flash Silver	0		490	4	0	h264			color
+5765	Motorcycle	6	Ruby Red	0		491	4	0	h264			color
+5767	Private Jet	1	Champagne Gold	1		474	4	0	h264			color
+5767	Private Jet	2	Romantic Pink	0		475	4	0	h264			color
+5767	Private Jet	3	Sky Blue	0		476	4	0	h264			color
+5767	Private Jet	4	Mystery Purple	0		477	4	0	h264			color
+6089	Sports Car	1	Ruby Red	1		365	4	0	h264			color
+6089	Sports Car	2	Lime Green	0		450	4	0	h264			color
+6089	Sports Car	3	Electric Blue	0		451	4	0	h264			color
+6089	Sports Car	4	Bumblebee Yellow	0		452	4	0	h264			color
+6089	Sports Car	5	Bubblegum Pink	0		466	4	0	h264			color
+6089	Sports Car	6	Lightning Purple	0		465	4	0	h264			color
+6090	Fireworks	1	Starry Blue	1		478	4	0	h264			color
+6090	Fireworks	2	Romantic Pink	0		483	4	0	h264			color
+6090	Fireworks	3	Mint Green	0		484	4	0	h264			color
+6090	Fireworks	4	Dreamy Purple	0		485	4	0	h264			color
+6233	Travel with You					1004	4	0				random
+6233	Travel with You					1006	4	0				random
+6233	Travel with You					1005	4	0				random
+6233	Travel with You					1008	4	0				random
+6233	Travel with You					1010	4	0				random
+6233	Travel with You					1011	4	0				random
+6233	Travel with You					1009	4	0				random
+6233	Travel with You					1007	4	0				random
+6233	Travel with You					1012	4	0				random
+7934	Heart Me					20019	5	1			tt_face tt_face_extra	page
+9717	Lucky Airdrop Box					5328	4	0	h264			random
+9717	Lucky Airdrop Box					5332	4	0	h264			random
+9717	Lucky Airdrop Box					5330	4	0	h264			random
+9717	Lucky Airdrop Box					5327	4	0	h264			random
+9717	Lucky Airdrop Box					5326	4	0	h264			random
+9717	Lucky Airdrop Box					5378	4	0	h264			random
+9717	Lucky Airdrop Box					5331	4	0	h264			random
+9717	Lucky Airdrop Box					5329	4	0	h264			random
+9717	Lucky Airdrop Box					5333	4	0	h264			random
+13263	Umbrella of Love					13115	5	1			tt_face tt_matting	single
+13263	Umbrella of Love					13116	5	1			tt_face tt_matting	action
+13263	Umbrella of Love					13117	5	1			tt_face tt_matting	reaction
+13604	Fiery Dragon					12943	5	1			tt_face	single
+13604	Fiery Dragon					12944	5	1			tt_face	action
+13604	Fiery Dragon					12945	5	1			tt_face	reaction
+14790	Rocky's Punch					15268	5	1			tt_face	single
+14790	Rocky's Punch					15269	5	1			tt_face	action
+14790	Rocky's Punch					15108	5	1			tt_face	reaction
+17004	Rose Hand	1		1		16331	4	0	h264 webm_480p webm_480p_lowfps			color
+17004	Rose Hand	2		0		16328	4	0	h264 webm_480p webm_480p_lowfps			color
+17004	Rose Hand	3		0		16329	4	0	h264 webm_480p webm_480p_lowfps			color
+17004	Rose Hand	4		0		16330	4	0	h264 webm_480p webm_480p_lowfps			color
+17004	Rose Hand	5		0		16334	4	0	h264 webm_480p webm_480p_lowfps			color
+17004	Rose Hand	6		0		16332	4	0	h264 webm_480p webm_480p_lowfps			color
+130787	Come On!	31	Peru	1	0	24513	5	1			tt_face tt_face_extra	color
+130787	Come On!	1	Universal	0	1	24530	5	1			tt_face tt_face_extra	color
+130787	Come On!	19	Guatemala	0	0	24622	5	1			tt_face tt_face_extra	color
+130787	Come On!	33	Qatar	0	0	24515	5	1			tt_face tt_face_extra	color
+130787	Come On!	2	Algeria		0	24444	5	1			tt_face tt_face_extra	color
+130787	Come On!	15	Egypt		0	24450	5	1			tt_face tt_face_extra	color
+130787	Come On!	26	Morocco		0	24460	5	1			tt_face tt_face_extra	color
+130787	Come On!	36	Senegal		0	24525	5	1			tt_face tt_face_extra	color
+130787	Come On!	21	Iraq		0	24456	5	1			tt_face tt_face_extra	color
+130787	Come On!	23	Japan		0	24533	5	1			tt_face tt_face_extra	color
+130787	Come On!	24	Jordan		0	24458	5	1			tt_face tt_face_extra	color
+130787	Come On!	35	Saudi Arabia		0	24517	5	1			tt_face tt_face_extra	color
+130787	Come On!	37	South Korea		0	24534	5	1			tt_face tt_face_extra	color
+130787	Come On!	41	Türkiye		0	24526	5	1			tt_face tt_face_extra	color
+130787	Come On!	5	Belgium		0	24445	5	1			tt_face tt_face_extra	color
+130787	Come On!	12	Croatia		0	24449	5	1			tt_face tt_face_extra	color
+130787	Come On!	17	France		0	24495	5	1			tt_face tt_face_extra	color
+130787	Come On!	18	Germany		0	24454	5	1			tt_face tt_face_extra	color
+130787	Come On!	22	Italy		0	24457	5	1			tt_face tt_face_extra	color
+130787	Come On!	27	Netherlands		0	24461	5	1			tt_face tt_face_extra	color
+130787	Come On!	32	Portugal		0	24514	5	1			tt_face tt_face_extra	color
+130787	Come On!	34	Romania		0	24516	5	1			tt_face tt_face_extra	color
+130787	Come On!	38	Spain		0	24519	5	1			tt_face tt_face_extra	color
+130787	Come On!	39	Sweden		0	24621	5	1			tt_face tt_face_extra	color
+130787	Come On!	40	Switzerland		0	24528	5	1			tt_face tt_face_extra	color
+130787	Come On!	42	England		0	24452	5	1			tt_face tt_face_extra	color
+130787	Come On!	43	Scotland		0	24518	5	1			tt_face tt_face_extra	color
+130787	Come On!	8	Canada		0	24532	5	1			tt_face tt_face_extra	color
+130787	Come On!	11	Costa Rica		0	24448	5	1			tt_face tt_face_extra	color
+130787	Come On!	13	Dominican Republic		0	24539	5	1			tt_face tt_face_extra	color
+130787	Come On!	16	El Salvador		0	24451	5	1			tt_face tt_face_extra	color
+130787	Come On!	20	Honduras		0	24455	5	1			tt_face tt_face_extra	color
+130787	Come On!	25	Mexico		0	24459	5	1			tt_face tt_face_extra	color
+130787	Come On!	28	Nicaragua		0	24510	5	1			tt_face tt_face_extra	color
+130787	Come On!	29	Panama		0	24511	5	1			tt_face tt_face_extra	color
+130787	Come On!	44	United States of America		0	24535	5	1			tt_face tt_face_extra	color
+130787	Come On!	3	Argentina		0	24536	5	1			tt_face tt_face_extra	color
+130787	Come On!	6	Bolivia		0	24446	5	1			tt_face tt_face_extra	color
+130787	Come On!	7	Brazil		0	24509	5	1			tt_face tt_face_extra	color
+130787	Come On!	9	Chile		0	24447	5	1			tt_face tt_face_extra	color
+130787	Come On!	10	Colombia		0	24537	5	1			tt_face tt_face_extra	color
+130787	Come On!	14	Ecuador		0	24538	5	1			tt_face tt_face_extra	color
+130787	Come On!	30	Paraguay		0	24512	5	1			tt_face tt_face_extra	color
+130787	Come On!	45	Uruguay		0	24527	5	1			tt_face tt_face_extra	color
+130787	Come On!	46	Venezuela		0	24529	5	1			tt_face tt_face_extra	color
+130787	Come On!	4	Australia		0	24531	5	1			tt_face tt_face_extra	color
+231882	Songs of LIVE					235012	5	0				page

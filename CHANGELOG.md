@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a searchable local directory for gift, effect and variant IDs with explicit playback availability.
+- Updated discovery and offline replay to tiktok-signer #28 and protected playback against unresolved color selections.
+- Exercised all six supported face and screen pairs and added a browser load test for rapid gifts.
+
 - Published a browser-only editor on GitHub Pages with on-demand face tracking and segmentation.
 - Migrated the SDK, host, installers, exports and tests to strict TypeScript and Bun.
 - Compiled the Vue editor and parallel gift demo with Vite, Vize and WindRust.

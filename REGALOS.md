@@ -28,9 +28,21 @@ Para modificar los componentes Vue 3 con TypeScript, usa `bun run dev` y abre la
 4. Al seleccionar un regalo puedes verlo continuamente. **Play once** lo reinicia, aplica su duración y retira la capa al terminar. **Keep preview** conserva la vista previa. **Remove** quita el regalo.
 5. Abre **Source files & IDs** para consultar los archivos y los dos identificadores. El `giftId` identifica lo que se envió. El `primaryEffectId` identifica el paquete visual asociado. Una miniatura WebP sirve para el selector y puede ser el único recurso de un regalo.
 
+## Buscar más regalos
+
+Abre [Gifts → Directory](http://127.0.0.1:8795/directory.html). La [captura de Perú del 27 de diciembre de 2026](docs/gifts/README.md) es parcial. Contiene [893 regalos únicos](docs/gifts/primary.tsv), [109 referencias a variantes](docs/gifts/variants.tsv) y 825 efectos distintos con ficha. Puedes consultar los datos sin descargar las animaciones. **Supported** limita la lista a los cinco regalos reproducibles.
+
+- [Face](http://127.0.0.1:8795/directory.html?filter=face) muestra 280 regalos cuyo efecto principal declara detección facial o el modelo `tt_face`. Los tres instalados son Heart Me, Cap y Hat and Mustache. Los otros 277 necesitan verificación visual.
+- [Colors](http://127.0.0.1:8795/directory.html?filter=colors) reúne Sunglasses, Come On!, Sports Car, Private Jet, Motorcycle, Fireworks, Rose Hand y Paper Crane. Solo los dos primeros declaran modelos de rostro. Come On! tiene 46 opciones. El listado corto marca Perú (24513) como predeterminado y el selector completo marca Universal (24530).
+- [Panel alternatives](http://127.0.0.1:8795/directory.html?filter=page) muestra el segundo ID de Heart Me (20019) y el de Songs of LIVE (235012). El editor solo reproduce el Heart Me estándar (2996). El ID alternativo no permite deducir qué personalización se verá.
+- [Random](http://127.0.0.1:8795/directory.html?filter=random) muestra Travel with You y Lucky Airdrop Box. [Cross-screen](http://127.0.0.1:8795/directory.html?filter=cross-screen) muestra Umbrella of Love, Fiery Dragon y Rocky's Punch. Cada uno declara efectos para acción y reacción entre pantallas.
+- Otros [21 candidatos de tipo 4](docs/gifts/candidates.tsv) proceden de fuentes externas. Dieciocho carecen de un ID de efecto verificable y tres tienen referencias históricas de 2022. Quedan fuera de los totales anteriores.
+
 ## Combinar dos regalos
 
 En la [demostración de regalos simultáneos](http://127.0.0.1:8795/parallel.html), la gorra sigue la cabeza y Money Gun se reproduce sobre la pantalla. Selecciona **Heart Me** en **Face** y **Rose** en **Screen**. Cada botón **Clear** retira solo la capa de su fila. **Pause video** detiene el vídeo de la persona mientras sigue la animación de los regalos.
+
+Con los modelos, los regalos y Chromium instalados, `bun run test:sdk --gifts` verifica las seis combinaciones posibles. `bun run test:burst` compara los dos modos con Cap y una ráfaga de 24 Rose, seguida de Heart Me con Money Gun. El informe `target/parallel-load.json` distingue los fotogramas sin render de los descartes del reproductor y mide el uso de memoria de JavaScript. Son eventos simulados sobre vídeo y recursos reales.
 
 El [SDK web](docs/web-sdk.md#play-face-and-screen-gifts-together) activa este modo con `giftMode: "parallel"`. El editor y el exportador de MP4 conservan una sola capa de regalo a la vez.
 
@@ -58,9 +70,9 @@ Al ejecutar `bun run gifts`, el [instalador](scripts/setup-gifts.ts) verifica el
 
 ## Qué aporta tiktok-signer
 
-El [decodificador de eventos](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/tiktok-live/src/events.ts#L419-L499) ya extrae `giftId`, `giftType`, `primaryEffectId`, `colorEffectId` y `duration` cuando el mensaje los incluye. También puede traer un enlace, una suma MD5, variantes de vídeo y referencias a componentes. Para ciertos paquetes personalizados solo expone recuentos e identificadores. El evento normalizado por sí solo no garantiza que esté disponible toda la escena.
+El [decodificador de eventos](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/packages/tiktok-live/src/events.ts#L419-L499) ya extrae `giftId`, `giftType`, `primaryEffectId`, `colorEffectId` y `duration` cuando el mensaje los incluye. También puede traer un enlace, una suma MD5, variantes de vídeo y referencias a componentes. Para ciertos paquetes personalizados solo expone recuentos e identificadores. El evento normalizado por sí solo no garantiza que esté disponible toda la escena.
 
-La [consulta del catálogo](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/crates/ttl-sign-core/src/room.rs#L317-L369) sigue otra ruta. En la revisión `a7d6a2d` descartaba el ID del efecto y la duración. El [PR #28 de tiktok-signer](https://github.com/RemakeLive/tiktok-signer/pull/28) conserva ambos campos en el catálogo de Rust y JavaScript, el servidor y el SDK. Así una aplicación puede saber qué recurso preparar antes de que llegue el regalo. El editor actual también funciona con los eventos de la versión anterior.
+La [consulta de catálogo](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/crates/ttl-sign-core/src/room.rs#L325-L384) conserva el efecto principal y la duración desde el [PR #28](https://github.com/RemakeLive/tiktok-signer/pull/28), ya integrado en `main`. La prueba `bun run test:signer` usa esa revisión (`f8894eb`). Verifica el catálogo y reproduce mensajes protobuf de prueba para los 893 regalos y las 80 opciones de color. Las opciones se toman de las tablas de TikTok por separado. La prueba visual en el navegador cubre los cinco regalos instalados.
 
 La división recomendada es que **tiktok-signer** entregue eventos y referencias de recursos, y que **Effect Bridge** verifique, guarde y reproduzca los archivos con Rust/WASM, MediaPipe y WebGL. Así el cliente de eventos puede funcionar también sin GPU. El editor selecciona recursos instalados y evita descargar enlaces arbitrarios de un evento o ejecutar scripts de paquetes.
 
@@ -82,7 +94,7 @@ También puedes usar **Gifts → Replay signer JSON** con `target/probes/events/
 
 Si tu aplicación ya tiene un emisor con métodos `on` y `off` en la misma página, usa `const desconectar = window.effectBridge.bindSigner(emisor)`. Llama a `desconectar()` para dejar de escuchar. Si el emisor está en otro proceso, inicia desde allí el [servidor local de eventos](docs/live.md) con `startEditor({ gifts: live, assetsRoot })`, importado de `@remakelive/effect-bridge/node`. Al usar el paquete instalado, `assetsRoot` permite indicar la ruta de la carpeta `web/` donde preparaste los modelos y regalos. El editor recibe los campos necesarios para elegir el regalo por un canal local y separado de OBS. Para ensayarlo sin una cuenta, ejecuta `bun examples/live.ts`, abre el enlace privado que imprime y pulsa Enter en la terminal. El editor no abre una sesión de TikTok.
 
-El [adaptador](web/signer.ts) acepta campos de Rust y JavaScript. Ignora el historial, da prioridad a la variante de color y rechaza tipos o efectos incompatibles y composiciones personalizadas no instaladas. En el editor, cada evento aceptado sustituye la capa actual.
+El [adaptador](web/signer.ts) acepta campos de Rust y JavaScript. Ignora el historial, da prioridad a la variante de color y rechaza tipos o efectos incompatibles y composiciones personalizadas no instaladas. Si llega un `colorId` y el decodificador solo aporta el efecto principal, se omite la selección. Ninguno de los cinco regalos instalados confirma esa combinación. En el editor, cada evento aceptado sustituye la capa actual.
 
 ## OBS, exportación y pruebas
 

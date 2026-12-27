@@ -1,5 +1,6 @@
 // Replay through the pinned signer codec and measure the WebGL output.
 import { replayFixtures } from "../scripts/signer-probe.ts";
+import { rows } from "../web/ui/directory-rows.ts";
 import { withEditor } from "./playwright.ts";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -12,20 +13,74 @@ interface CatalogGift {
   diamond_count: number;
   name: string;
 }
+interface DiscoveredGift {
+  id: number;
+  giftType: number;
+  primaryEffectId: string;
+  duration: number;
+}
 interface ReplayGift {
+  duration?: string;
   gift_id: string;
   gift_type: string;
+  color_id?: string;
+  color_effect_id?: string;
   primary_effect_id?: string;
   type: "gift";
 }
-const gifts: CatalogGift[] = JSON.parse(await readFile("web/tiktok-gifts.json", "utf8"));
-const cases = gifts.map((g) =>
-  [g.id, g.type, g.primary_effect_id, g.duration, g.diamond_count, g.name].join("|"),
+// Replay the complete public snapshot. Only the five entries with verified
+// local media are eligible for the browser rendering check below.
+const snapshot = rows(await readFile("docs/gifts/primary.tsv", "utf8"));
+const gifts: CatalogGift[] = snapshot.map((row) => ({
+  id: Number(row.giftId),
+  name: row.name,
+  type: Number(row.giftType),
+  duration: Number(row.durationMs),
+  diamond_count: Number(row.coins),
+  primary_effect_id: Number(row.effectId),
+}));
+const colors = rows(await readFile("docs/gifts/variants.tsv", "utf8"))
+  .filter((r) => r.kind === "color")
+  .map(({ giftId, colorId, effectId }) => ({ giftId, colorId, effectId }));
+const [catalog, ...lines] = (await replayFixtures(gifts, colors)).trim().split("\n");
+const discovered: DiscoveredGift[] = JSON.parse(catalog);
+assert.equal(discovered.length, gifts.length);
+const [rose, unknown, ...events]: ReplayGift[] = lines.map((line) => JSON.parse(line));
+assert.equal(events.length, gifts.length + colors.length);
+const messages = events.filter((event) => !event.color_id);
+assert.equal(messages.length, gifts.length);
+assert.deepEqual(
+  events
+    .filter((event) => event.color_id)
+    .map((event) => ({
+      giftId: event.gift_id,
+      colorId: event.color_id,
+      effectId: event.color_effect_id,
+    })),
+  colors,
 );
-const [rose, unknown, ...messages]: ReplayGift[] = (await replayFixtures(cases))
-  .trim()
-  .split("\n")
-  .map((line) => JSON.parse(line));
+console.log(
+  "Decoded",
+  colors.length,
+  "exact color selections from catalog-based protobuf messages.",
+);
+for (const [index, gift] of gifts.entries()) {
+  const entry = discovered[index];
+  assert.equal(entry.id, gift.id);
+  assert.equal(entry.giftType, gift.type);
+  assert.equal(entry.primaryEffectId, String(gift.primary_effect_id));
+  assert.equal(entry.duration, gift.duration);
+  const event = messages[index];
+  assert.equal(event.gift_id, String(gift.id));
+  assert.equal(event.gift_type, String(gift.type));
+  assert.equal(event.primary_effect_id ?? "0", String(gift.primary_effect_id));
+  assert.equal(event.duration ?? "0", String(gift.duration));
+}
+console.log(
+  "Discovery preserved effect IDs and durations for",
+  discovered.length,
+  "catalog gifts through protobuf replay.",
+);
 await withEditor(async ({ page, url }) => {
   await page.goto(url + "?gifts&source=portrait");
   await page.waitForFunction(
@@ -41,10 +96,8 @@ await withEditor(async ({ page, url }) => {
   );
   await mkdir("target/probes/events", { recursive: true });
   for (const [index, gift] of gifts.entries()) {
+    if (snapshot[index].supported !== "1") continue;
     const event = messages[index];
-    assert.equal(event.gift_id, String(gift.id));
-    assert.equal(event.gift_type, String(gift.type));
-    assert.equal(Number(event.primary_effect_id ?? 0), gift.primary_effect_id);
     assert.equal(await play(event), true);
     const chosen = page.locator('[data-gift][aria-pressed="true"]');
     assert.equal(await chosen.getAttribute("data-gift"), String(gift.id));

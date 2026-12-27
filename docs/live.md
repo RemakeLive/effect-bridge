@@ -1,6 +1,6 @@
 # Send gifts from a TypeScript host to the editor
 
-The application owns the LIVE connection and its credentials. The [host entry point](https://github.com/RemakeLive/effect-bridge/blob/main/node/index.ts) subscribes to normalized `gift` events from an existing [TikTokLive emitter](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/packages/live-sdk/README.md). It forwards only the fields used to select installed resources. The editor draws the gift locally. OBS receives rendered frames on a separate channel.
+The application owns the LIVE connection and its credentials. The [host entry point](https://github.com/RemakeLive/effect-bridge/blob/main/node/index.ts) subscribes to normalized `gift` events from an existing [TikTokLive emitter](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/packages/live-sdk/README.md). It forwards only the fields used to select installed resources. The editor draws the gift locally. OBS receives rendered frames on a separate channel.
 
 ## Rehearse locally
 
@@ -55,7 +55,7 @@ The host supplies `openInBrowser` to navigate to the link in a trusted browser. 
 
 ## What reaches the browser
 
-The [signer event contract](https://github.com/RemakeLive/tiktok-signer/blob/a7d6a2d213842b7a54224ad4377e3074488980eb/docs/14-event-contracts.md) permits missing metadata on streak repeats. The relay requires a positive gift ID. It accepts camelCase events or snake_case JSON, including the `normalized` envelope. Optional metadata includes the gift type, primary and color effect IDs, template ID, duration capped at 60 seconds and MD5 references for the package and up to eight video variants. Large IDs stay decimal strings.
+The [signer event contract](https://github.com/RemakeLive/tiktok-signer/blob/f8894ebab9fcaa58d263e84e4498c9ff3f4d6280/docs/14-event-contracts.md) permits missing metadata on streak repeats. The relay requires a positive gift ID. It accepts camelCase events or snake_case JSON, including the `normalized` envelope. Optional metadata includes the gift type, primary effect, color and color effect IDs, template ID, duration capped at 60 seconds and MD5 references for the package and up to eight video variants. Large IDs stay decimal strings.
 
 The relay discards history and unsupported personalized prefab compositions. It excludes account data, sender names, URLs and raw payloads. It skips events for backlogged or disconnected viewers. A new recognized gift replaces the current layer, including repeated events in a streak. If you want only the last event of a streak, apply that policy in the host before emitting the event.
 

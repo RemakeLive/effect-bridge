@@ -9,6 +9,7 @@ interface RelayGift {
   giftId: string;
   giftType?: number;
   primaryEffectId?: string;
+  colorId?: string;
   colorEffectId?: string;
   duration?: number;
   giftEffect?: { prefabTemplateAssetId: string };
@@ -69,6 +70,7 @@ export function giftMessage(payload: unknown): RelayGift | null {
   for (const [key, id] of [
     ["giftType", event.giftType ?? event.gift_type],
     ["primaryEffectId", event.primaryEffectId ?? event.primary_effect_id],
+    ["colorId", event.colorId ?? event.color_id],
     ["colorEffectId", event.colorEffectId ?? event.color_effect_id],
     ["template", effect.prefabTemplateAssetId ?? effect.prefab_template_asset_id],
   ] as const) {
