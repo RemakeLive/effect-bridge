@@ -25,6 +25,12 @@ Run `bun run fmt` to apply Oxfmt and rustfmt. Run `bun run lint` for Oxlint and 
 
 The package check installs the actual tarball into a temporary project, compiles a TypeScript consumer, opens the included editor and reads a pixel from the WebGL output. Cargo verifies the native archive. Both archives and their SHA-256 checksums are written to `dist/`. Use a clean checkout for distribution. The CI workflow uploads only the archives and checksums.
 
+## Public editor
+
+`bun run build:pages` creates the static editor in `build/pages/`. It uses the locked MediaPipe runtime, Rust WASM and the two included sample files. The staging script checks the entire inventory and rejects unexpected files and links. Local catalogs, Studio packages, downloaded models, gifts and OBS endpoints stay out of this build.
+
+Run `bun run test:pages` to serve that folder under `/effect-bridge/` and check mobile and desktop layouts in Chromium. Use `bun run test:pages --tracking` to test the face mesh with the pinned model from Google. Append the deployed URL with its trailing slash to check the public site. CI checks the static build on pull requests. Successful builds on `main` deploy through the `github-pages` environment.
+
 ## Optional coverage
 
 - Run `bun run models` and `bun run gifts` to install pinned assets for the local renderer. Use `bun run test:assets` for gift playback, real head turns, transparent pixels, expiry and relay checks. Run `bun run test:tracking web/portrait.jpg` for segmentation.

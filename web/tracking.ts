@@ -26,7 +26,10 @@ export interface Tracker {
   reset(): void;
 }
 
+export type ModelLoader = (kind: "face" | "segment") => Promise<Uint8Array>;
+
 interface TrackerOptions {
+  modelLoader?: ModelLoader | undefined;
   face?: boolean;
   segment?: boolean;
   modelsBaseUrl?: string | undefined;
@@ -49,8 +52,9 @@ export function createTracker({
   face = false,
   segment = false,
   modelsBaseUrl = defaultRoot,
+  modelLoader,
 }: TrackerOptions = {}): Promise<Tracker> {
-  const tracker = initializing.then(() => initialize(face, segment, modelsBaseUrl));
+  const tracker = initializing.then(() => initialize(face, segment, modelsBaseUrl, modelLoader));
   initializing = tracker.then(
     () => {},
     () => {},
@@ -58,7 +62,12 @@ export function createTracker({
   return tracker;
 }
 
-async function initialize(face: boolean, segment: boolean, root: string): Promise<Tracker> {
+async function initialize(
+  face: boolean,
+  segment: boolean,
+  root: string,
+  modelLoader?: ModelLoader,
+): Promise<Tracker> {
   let landmarker: FaceLandmarker | undefined;
   let recovery: FaceLandmarker | undefined;
   let segmenter: ImageSegmenter | undefined;
@@ -80,7 +89,9 @@ async function initialize(face: boolean, segment: boolean, root: string): Promis
       const files = await vision.FilesetResolver.forVisionTasks(`${root}wasm`);
       if (face) {
         const options = {
-          baseOptions: { modelAssetPath: `${root}face_landmarker.task` },
+          baseOptions: modelLoader
+            ? { modelAssetBuffer: await modelLoader("face") }
+            : { modelAssetPath: `${root}face_landmarker.task` },
           numFaces: 1,
           outputFacialTransformationMatrixes: true,
         };
@@ -99,7 +110,9 @@ async function initialize(face: boolean, segment: boolean, root: string): Promis
       }
       if (segment) {
         segmenter = await vision.ImageSegmenter.createFromOptions(files, {
-          baseOptions: { modelAssetPath: `${root}selfie_segmenter.tflite` },
+          baseOptions: modelLoader
+            ? { modelAssetBuffer: await modelLoader("segment") }
+            : { modelAssetPath: `${root}selfie_segmenter.tflite` },
           runningMode: "VIDEO",
           outputConfidenceMasks: true,
           outputCategoryMask: false,
@@ -107,6 +120,11 @@ async function initialize(face: boolean, segment: boolean, root: string): Promis
       }
     } catch (error) {
       close();
+      if (modelLoader)
+        throw new Error(
+          `Tracking failed. Check WebGL 2 and access to the Google model files. ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error },
+        );
       throw new Error(
         `Tracking failed. Check WebGL 2 and prepare models with bun run models. ${error instanceof Error ? error.message : String(error)}`,
         {

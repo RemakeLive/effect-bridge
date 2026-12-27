@@ -19,6 +19,7 @@ import {
   type Asset,
 } from "../scenes.ts";
 import { renderer, type Renderer, type TextureSlot } from "../renderer.ts";
+import { hosted, loadHostedModel } from "./pages.ts";
 import { demo } from "../demo.ts";
 import {
   assetUrl as url,
@@ -128,6 +129,12 @@ export function useEditor() {
       items.push(["showMesh", "Landmarks · preview only", true]);
       return items;
     }
+    if (hosted && tab === "Adjust" && !state.grade)
+      return tabs.Adjust.filter((row) => typeof row === "string" || row[0] !== "lut");
+    if (hosted && tab === "Face")
+      return tabs.Face.filter((row) =>
+        typeof row === "string" ? row !== "Foundation" : !foundationKeys.includes(row[0]),
+      );
     if (tab === "Layer" && gift)
       return tabs.Layer.filter((row) => !["followFace", "seconds", "fps"].includes(row[0]));
     return tabs[tab];
@@ -736,23 +743,26 @@ export function useEditor() {
   async function start() {
     canvas = output.value!;
     mesh = meshPreview(landmarks.value!);
-    rendererHost = await renderer(canvas, report);
+    rendererHost = await renderer(canvas, report, hosted ? { modelLoader: loadHostedModel } : {});
     if (disposed) {
       rendererHost.close();
       return;
     }
-    const catalog = await fetch("./library/catalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null);
+    const catalog = hosted
+      ? null
+      : await fetch("./library/catalog.json")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
 
     const packages = withScenes(catalog?.packages || []);
-    const gifts = await loadGifts();
+    const gifts = hosted ? [] : await loadGifts();
     if (disposed) return;
     state.packages = packages;
     state.gifts = gifts;
     assets = [...gifts, ...packages.flatMap((p) => p.assets)];
     choices = [...gifts, ...studioPlacements(packages)];
-    if (!catalog) report("No local library. Run bun run import or load your own media and LUTs.");
+    if (!hosted && !catalog)
+      report("No local library. Run bun run import or load your own media and LUTs.");
     const clear = assets.find((a) => a.name === "clear_filter");
     if (clear)
       image(url(clear))
@@ -780,7 +790,7 @@ export function useEditor() {
     show();
     await buildStrip();
     if (disposed) return;
-    const previewId = new URLSearchParams(location.search).get("gifts");
+    const previewId = hosted ? null : new URLSearchParams(location.search).get("gifts");
     if (previewId !== null) {
       const item = choices.find(
         (g) =>
@@ -793,7 +803,7 @@ export function useEditor() {
       else await playGift({ id: item.id }, true);
     }
     if (disposed) return;
-    listenForGifts();
+    if (!hosted) listenForGifts();
     last = performance.now();
     function tick(time: number) {
       raf = requestAnimationFrame(tick);
@@ -854,7 +864,15 @@ export function useEditor() {
         selectMedia,
         run((file: File) => change(kind, file)),
       );
-    else change(kind).catch(report);
+    else
+      change(kind)
+        .then(() => {
+          if (hosted && !disposed && kind === "motion" && state.source === kind) {
+            setParam("showMesh", 1);
+            show("Face");
+          }
+        })
+        .catch(report);
   }
   function drop(e: DragEvent) {
     const file = e.dataTransfer?.files[0];

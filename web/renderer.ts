@@ -1,5 +1,5 @@
 import init, { Engine } from "./pkg/effect_bridge.js";
-import { createTracker, type Tracker, type Landmark } from "./tracking.js";
+import { createTracker, type Tracker, type Landmark, type ModelLoader } from "./tracking.js";
 import type { ComposerNode, FrameSource, FrameResult } from "./index.js";
 import type { GiftModel } from "./gift-model.js";
 
@@ -15,6 +15,7 @@ export interface ScreenLayer {
   placement: { overlayX: number; overlayY: number; overlayWidth: number };
 }
 interface RendererOptions {
+  modelLoader?: ModelLoader;
   modelsBaseUrl?: string | undefined;
   wasmUrl?: string | URL | undefined;
 }
@@ -48,7 +49,7 @@ let wasm: ReturnType<typeof init> | undefined;
 export async function renderer(
   canvas: HTMLCanvasElement,
   report: (error: unknown) => void,
-  { modelsBaseUrl, wasmUrl }: RendererOptions = {},
+  { modelsBaseUrl, wasmUrl, modelLoader }: RendererOptions = {},
 ) {
   wasm ??= init(wasmUrl ? { module_or_path: wasmUrl } : undefined).catch((error: unknown) => {
     wasm = undefined;
@@ -157,7 +158,12 @@ export async function renderer(
       clear();
       ready = Promise.resolve();
       if (mode)
-        ready = createTracker({ face: !!(mode & 1), segment: !!(mode & 2), modelsBaseUrl })
+        ready = createTracker({
+          face: !!(mode & 1),
+          segment: !!(mode & 2),
+          modelsBaseUrl,
+          modelLoader,
+        })
           .then((task) => {
             if (current === generation) tracker = task;
             else task.close();
