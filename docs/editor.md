@@ -54,11 +54,11 @@ Open [Gifts → Directory](http://127.0.0.1:8795/directory.html) to search the [
 
 [Guía en español de regalos, animaciones y tiktok-signer](../REGALOS.md)
 
-Open [Gifts](http://127.0.0.1:8795/?gifts) to watch a person turn left and right in **Head turns**. Choose **Portrait** for a [still test image](../portrait.md), **Camera** or **Open media** for your own source. Append `&source=portrait` to a gift link for the still. **Yaw** estimates the head angle. **Landmarks · preview only** draws the 478 tracked points in the editor. OBS and recordings omit these diagnostics.
+Open [Gifts](http://127.0.0.1:8795/?gifts) to watch the maintainer's sample recording in **Head turns**. Choose **Portrait** for a [still test image](../portrait.md), **Camera** or **Open media** for your own source. Append `&source=portrait` to a gift link for the still. **Yaw** estimates the head angle. **Landmarks · preview only** draws the 478 tracked points in the editor. OBS and recordings omit these diagnostics.
 
 Click a gift for a looping preview. **Pause** and the frame slider in **Gifts** control Heart Me or Money Gun independently of the video controls under the preview. **Play once** restarts the gift with its timer or clip duration. Expand **Source files & IDs** to see the gift ID, effect ID and local media. Original packages stay in `target/probes/common/<effectId>.zip`.
 
-The included silent sample `web/head-turns.mp4` is a resized 8.5 s excerpt (00:40–00:48.5 at 12 fps) of [Head pose face detection by Intel IoT DevKit](https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The comparison video crops the excerpt and adds gift layers. Retain the video attribution and indicate changes when sharing.
+The included silent sample `web/head-turns.mp4` is the maintainer's own 13.5 s OBS recording from 2026-12-29, resized to 768 × 432 at 12 fps with no audio, and `web/portrait.jpg` is a frame extracted from it at 0.5 s (see [portrait](../portrait.md)). Both files are © 2026 nglmercer under the MIT License; keep that credit when sharing them. See [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 | Preview                                               | Gift ID | Coins | Type | Primary effect | Source and playback                                                                                                                                                  |
 | ----------------------------------------------------- | ------- | ----: | ---: | -------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +121,7 @@ bun run test
 - `bun run test:rea` uses REA 7.1.0 for static analysis of six isolated camera gift handlers from Studio 1.42.0 and three animation/input scripts from the cached Neon Visor package. It uses Acorn to delimit the handlers without executing the bundle. Optional positional paths point to the app root and the visor's AmazingFeature directory. The evidence is under the ignored `target/probes`.
 - `bun run test:signer` needs Git, Cargo, the installed gifts, WASM, models and Playwright Chromium. It checks out the merged decoder in `target/probes/signer-test-<revision>`, verifies discovery for 893 gifts, checks the upstream Rose and unknown gift fixtures, and replays catalog-based protobuf messages including 80 color selections. The inputs are synthetic. It measures visible pixels and expiry for the five installed gifts in the browser. The generated events for **Replay signer JSON** are in `target/probes/events/<giftId>.json`. The corresponding **Load preset** files are in `presets/`.
 - `bun run test:motion` measures movement, scale, roll, loss and reacquisition for a reference marker and both installed models. `bun run test:gifts` checks the five-item grid, hat and mustache placement, transparent output, timer and preset round trip.
-- `bun run test:turns` decodes all 102 Head turns frames, checks detection through both profiles and verifies clearing on empty input. It also tests the independent gift timelines and Heart Me screen fallback.
+- `bun run test:turns` decodes all 162 Head turns frames, checks detection through both profiles and verifies clearing on empty input. It also tests the independent gift timelines and Heart Me screen fallback.
 - The first run of these checks downloads tooling and source dependencies. No TikTok credentials, account or LIVE connection are needed. Keep generated evidence and the copied package assets local.
 
 ## OBS
@@ -129,6 +129,23 @@ bun run test
 Choose **OBS output** and copy the generated URL. In OBS add a **Browser Source**, paste the URL, and use the dimensions shown by the editor. Keep the server running and the editor visible. Use **Transparent layer only** under **Layer** for a sticker over an existing OBS scene, or **Remove background** under **Matte** for a person cutout. Add audio separately in OBS.
 
 The relay passes WebP frames with alpha over a local WebSocket. It skips frames under load. It sends video only while a viewer is connected. **Stop output** clears the viewer. Refreshing the editor or starting a new output generates a different URL. Browser background throttling can reduce the frame rate. If the source is black with software graphics, try disabling Browser Source hardware acceleration in OBS. This was necessary in the isolated Xvfb test.
+
+### Record test media in OBS and replace the bundled samples
+
+To test face tracking with your own recording instead of `web/head-turns.mp4` and `web/portrait.jpg`, record in OBS as usual (a scene with your camera, then **Start Recording**; take a still with **Screenshot** if you also want a photo). Then convert the OBS files to the bundled sizes and codecs:
+
+```sh
+# Newest timestamped recording in $OBS_RECORDING_PATH or ~, plus a photo:
+bun run obs-media --photo "/path/to/screenshot.png"
+
+# Explicit files, trimmed to the useful part:
+bun run obs-media --video "/home/meme/2026-12-29 18-30-00.mp4" --start 3 --seconds 9
+
+# Vertical 1080×1920 recordings: keep the whole frame instead of cropping:
+bun run obs-media --fit pad
+```
+
+Pass `--frame-at SECONDS` to take the still from the same recording instead of a separate screenshot (for example `--frame-at 0.5` for an early frontal frame). The converter writes `head-turns.mp4` (H.264, 768 × 432, 12 fps, silent) and `portrait.jpg` (JPEG, 1280 × 720) with FFmpeg, so the editor, the offline renderer and the tests keep working unchanged. The first run backs up the bundled files to `target/test-media-backup/`; `bun run obs-media --restore` puts them back. Rebuild afterwards so `build/web/` picks up the new files (`bun run build`). To use an external file only once, without replacing the samples, use **Open media** in the editor instead.
 
 ## Export a complete MP4
 

@@ -45,9 +45,9 @@ await withEditor(async ({ page, url }) => {
     }
   });
   console.log("Head turns", result);
-  assert.equal(result.count, 102);
-  assert.ok(result.tracked >= 100, "Tracking lost for more than two frames");
-  assert.ok(result.left < -35 && result.right > 30, "Expected turns to both sides");
+  assert.equal(result.count, 162);
+  assert.ok(result.tracked >= 160, "Tracking lost for more than two frames");
+  assert.ok(result.left < -30 && result.right > 38, "Expected turns to both sides");
   assert.ok(result.cleared, "Blank input must clear the previous detection");
 
   await page.goto(url + "?gifts=7934");

@@ -109,7 +109,8 @@ async function measure(page: Page, mode: "replace" | "parallel") {
       const percentile = (p: number) => Number(times[Math.ceil(times.length * p) - 1].toFixed(2));
       if (stage !== 2 || !tracked) throw Error("Missing gift phase or face tracking");
       fx.stopGift();
-      if (fx.render(video, 12000).giftId !== null) throw Error("stopGift left a layer active");
+      if (fx.render(video, 2000 + Math.round(video.duration * 1000) + 1).giftId !== null)
+        throw Error("stopGift left a layer active");
       const pending = burst();
       await Promise.resolve(); // Allow the first decode and queued selections to start.
       fx.dispose();
@@ -189,7 +190,7 @@ await Bun.write(
   "target/parallel-load.json",
   JSON.stringify(
     {
-      source: "head-turns.mp4, 768x432, 12 fps, 102 frames",
+      source: "head-turns.mp4, 768x432, 12 fps, 162 frames",
       events: ["Cap 6104 + 24 Rose 5655", "Heart Me 7934 + Money Gun 7168"],
       timing: "Synchronous fx.render wall time. Event times are source milliseconds.",
       memory:

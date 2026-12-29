@@ -39,6 +39,7 @@
     "build:pages": "bun run wasm && bun scripts/pages.ts",
     "test:pages": "bun tests/pages.ts",
     "models": "bun scripts/setup-tracking.ts",
+    "obs-media": "bun scripts/obs-media.ts",
     "import": "cargo run --locked --bin import --",
     "start": "bun scripts/serve.ts",
     "test": "bun run test:unit && bun run test:browser",

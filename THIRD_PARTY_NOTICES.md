@@ -2,10 +2,9 @@
 
 The MIT license in this repository covers the original Effect Bridge code. Third-party media, models and dependencies keep their own terms.
 
-## Included examples
+## Bundled test media (maintainer's own)
 
-- `web/head-turns.mp4` is an excerpt of [Head pose face detection by Intel IoT DevKit](https://github.com/intel-iot-devkit/sample-videos/blob/57978890822836f2b4743852f04f62fc511757e4/head-pose-face-detection-female.mp4) from [sample-videos](https://github.com/intel-iot-devkit/sample-videos), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The excerpt spans 00:40 to 00:48.5, is resized to 768 × 432 at 12 fps, and has no audio. Retain this attribution and indicate further changes when sharing it.
-- `web/portrait.jpg` is a fictional adult portrait generated with ImageGen for tracking tests.
+- `web/head-turns.mp4` and `web/portrait.jpg` are an original OBS recording by nglmercer dated 2026-12-29 (13.5 s at 1920 × 1080) and a frame extracted from it at 0.5 s. Both files are © 2026 nglmercer and are distributed with this repository under the MIT License above; keep this credit when redistributing them. The video is resized to 768 × 432 at 12 fps with no audio (SHA-256 `3f817aadd5e05ee39a284614861b5f45a9b196c18d09e5373e474bb81d5e8264`) and the portrait is encoded as a 1280 × 720 JPEG (SHA-256 `77d0a922308c93571457450e7e02327e3de08a48bc442f28bf64a2cca9b649b5`).
 
 ## GitHub Pages demo
 

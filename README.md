@@ -124,4 +124,4 @@ bun run test       # Bun tests and Chromium integration tests
 bun run package    # Verified .tgz, .crate and checksums
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the clean build, browser tests, optional asset checks and packaging. The [MIT license](LICENSE) applies to the original code. See [third-party notices](THIRD_PARTY_NOTICES.md) for the Intel video and optional resources.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the clean build, browser tests, optional asset checks and packaging. The [MIT license](LICENSE) applies to the original code. See [third-party notices](THIRD_PARTY_NOTICES.md) for the bundled test media and optional resources.
