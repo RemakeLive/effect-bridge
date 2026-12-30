@@ -81,7 +81,7 @@ await withEditor(async ({ page, url }) => {
 
     let ms = 0,
       layer: import("../web/renderer.ts").Layer | undefined;
-    function sample(x: number, y: number, scale = 1, tilt = 0) {
+    async function sample(x: number, y: number, scale = 1, tilt = 0) {
       input.save();
       input.fillRect(0, 0, width, height);
       if (scale) {
@@ -92,29 +92,58 @@ await withEditor(async ({ page, url }) => {
         input.drawImage(picture, -picture.width / 2, -picture.height / 2);
       }
       input.restore();
-      // Let the video detector reacquire after an abrupt jump and settle its temporal smoothing.
-      for (let i = 0; i < 5; ++i) fx.draw(input.canvas, (ms += 80), layer);
+      // The ONNX tracker resolves asynchronously: keep drawing until its
+      // landmarks settle on this position (or clear for the blank sample).
+      const sleep = (n: number) => new Promise((resolve) => setTimeout(resolve, n));
+      const before = fx.getLandmarks();
+      let previous: [number, number, number] | null = null;
+      for (let attempt = 0; attempt < 80; attempt++) {
+        for (let i = 0; i < 3; ++i) fx.draw(input.canvas, (ms += 80), layer);
+        const points = fx.getLandmarks();
+        if (!scale) {
+          if (!points.length) break;
+        } else if (points.length) {
+          const nose = points[1];
+          const span = Math.hypot(
+            (points[454].x - points[234].x) * width,
+            (points[454].y - points[234].y) * height,
+          );
+          const current: [number, number, number] = [nose.x * width, nose.y * height, span];
+          // Position alone is not enough: a scale/tilt change keeps the same
+          // center, so also wait until the face span stops changing.
+          if (
+            points !== before &&
+            previous &&
+            Math.hypot(current[0] - previous[0], current[1] - previous[1]) < 2 &&
+            Math.abs(current[2] - previous[2]) < 2 &&
+            Math.hypot(current[0] - x, current[1] - y) < 70
+          )
+            break;
+          previous = current;
+        }
+        await sleep(30);
+      }
       return measure();
     }
-    function trajectory() {
+    async function trajectory() {
       return {
-        left: sample(205, 245),
-        right: sample(405, 255),
-        small: sample(405, 255, 0.77),
-        tilted: sample(405, 255, 0.77, 25),
-        blank: sample(0, 0, 0),
-        returned: sample(320, 240),
+        left: await sample(205, 245),
+        right: await sample(405, 255),
+        small: await sample(405, 255, 0.77),
+        tilted: await sample(405, 255, 0.77, 25),
+        blank: await sample(0, 0, 0),
+        returned: await sample(320, 240),
       };
     }
     try {
-      const reference = trajectory();
+      const reference = await trajectory();
       const { loadGifts, giftPlacement } = (await import(
         new URL("/catalog.js", location.href).href
       )) as typeof import("../web/catalog.ts");
       const { giftModel } = (await import(
         new URL("/gift-model.js", location.href).href
       )) as typeof import("../web/gift-model.ts");
-      const results: Record<string, ReturnType<typeof trajectory>> = { reference };
+      const results: Record<string, Awaited<ReturnType<typeof trajectory>>> = { reference };
       for (const asset of (await loadGifts()).filter((g) => g.kind === "model")) {
         layer = { asset, model: await giftModel(asset.id) };
         fx.apply(
@@ -123,7 +152,7 @@ await withEditor(async ({ page, url }) => {
             value,
           })),
         );
-        results[asset.name] = trajectory();
+        results[asset.name] = await trajectory();
       }
       return results;
     } finally {

@@ -5,6 +5,8 @@ import type {
   ImageSegmenterResult,
 } from "@mediapipe/tasks-vision";
 import type { FrameSource } from "./index.js";
+import { modelFiles } from "./model-files.js";
+import { createFaceEngine, parseCanonical, type FaceEngine } from "./onnx-tracking.js";
 
 export interface Landmark {
   x: number;
@@ -18,21 +20,33 @@ export interface Detection {
   pose: number[] | null;
   recovered: boolean;
   mask: HTMLCanvasElement | null;
+  /** True while an async (ONNX) inference for the latest frame is in flight. */
+  pending?: boolean;
 }
 
 export interface Tracker {
   detect(source: FrameSource, timestamp: number): Detection;
+  /** Await a fresh detection for this frame (used by tests; renderers poll detect()). */
+  detectAsync(source: FrameSource, timestamp: number): Promise<Detection>;
   close(): void;
   reset(): void;
 }
 
-export type ModelLoader = (kind: "face" | "segment") => Promise<Uint8Array>;
+export type TrackerProvider = "onnx" | "mediapipe";
+
+export type ModelLoader = (
+  kind: "face" | "segment" | "detector" | "mesh" | "canonical",
+) => Promise<Uint8Array>;
 
 interface TrackerOptions {
   modelLoader?: ModelLoader | undefined;
   face?: boolean;
   segment?: boolean;
   modelsBaseUrl?: string | undefined;
+  /** Face provider: ONNX (default, Apache-2.0/MIT) with MediaPipe fallback. */
+  provider?: TrackerProvider | undefined;
+  onnxBaseUrl?: string | undefined;
+  ortBaseUrl?: string | undefined;
 }
 
 function surface(): CanvasRenderingContext2D {
@@ -53,8 +67,13 @@ export function createTracker({
   segment = false,
   modelsBaseUrl = defaultRoot,
   modelLoader,
+  provider,
+  onnxBaseUrl,
+  ortBaseUrl,
 }: TrackerOptions = {}): Promise<Tracker> {
-  const tracker = initializing.then(() => initialize(face, segment, modelsBaseUrl, modelLoader));
+  const tracker = initializing.then(() =>
+    initialize(face, segment, modelsBaseUrl, modelLoader, provider, onnxBaseUrl, ortBaseUrl),
+  );
   initializing = tracker.then(
     () => {},
     () => {},
@@ -67,27 +86,81 @@ async function initialize(
   segment: boolean,
   root: string,
   modelLoader?: ModelLoader,
+  provider?: TrackerProvider,
+  onnxBaseUrl?: string,
+  ortBaseUrl?: string,
 ): Promise<Tracker> {
   let landmarker: FaceLandmarker | undefined;
   let recovery: FaceLandmarker | undefined;
   let segmenter: ImageSegmenter | undefined;
+  let faceEngine: FaceEngine | undefined;
   let lastFace: { points: Landmark[]; time: number } | null = null;
+  let lastOnnx: Awaited<ReturnType<FaceEngine["detect"]>> = null;
+  let pendingFrame: ImageData | null = null;
+  let running: Promise<void> | null = null;
   let closed = false;
   function close() {
     if (closed) return;
     closed = true;
+    faceEngine?.close();
     landmarker?.close();
     recovery?.close();
     segmenter?.close();
   }
+  function schedule(frameData: ImageData) {
+    if (!faceEngine || closed) return;
+    pendingFrame = frameData;
+    if (running) return;
+    running = (async () => {
+      while (pendingFrame && faceEngine && !closed) {
+        const current = pendingFrame;
+        pendingFrame = null;
+        try {
+          lastOnnx = await faceEngine.detect(current);
+        } catch {
+          lastOnnx = null;
+        }
+      }
+      running = null;
+    })();
+  }
+  // Default face path is ONNX (BlazeFace + FaceMesh 468). Any failure to
+  // load its models or runtime falls back to the MediaPipe landmarker below.
+  if (face && provider !== "mediapipe") {
+    try {
+      const onnxBase = onnxBaseUrl ?? new URL("../onnx/", root).href;
+      const ortBase = ortBaseUrl ?? new URL("../onnxruntime/", root).href;
+      const load = async (kind: "detector" | "mesh" | "canonical") => {
+        if (modelLoader) return modelLoader(kind);
+        const response = await fetch(new URL(modelFiles[kind].file, onnxBase));
+        if (!response.ok) throw Error(modelFiles[kind].file + " download failed");
+        return new Uint8Array(await response.arrayBuffer());
+      };
+      const [detector, mesh, canonicalBytes] = await Promise.all([
+        load("detector"),
+        load("mesh"),
+        load("canonical"),
+      ]);
+      faceEngine = await createFaceEngine({
+        detector,
+        mesh,
+        canonical: parseCanonical(new TextDecoder().decode(canonicalBytes)),
+        ortUrl: ortBase + "ort.wasm.min.mjs",
+        wasmUrl: ortBase,
+      });
+    } catch (error) {
+      faceEngine = undefined;
+      console.warn("ONNX face tracker unavailable, falling back to MediaPipe", error);
+    }
+  }
 
-  if (face || segment) {
+  if (segment || (face && !faceEngine)) {
     try {
       const vision: typeof import("@mediapipe/tasks-vision") = await import(
         /* @vite-ignore */ `${root}vision_bundle.mjs`
       );
       const files = await vision.FilesetResolver.forVisionTasks(`${root}wasm`);
-      if (face) {
+      if (face && !faceEngine) {
         const options = {
           baseOptions: modelLoader
             ? { modelAssetBuffer: await modelLoader("face") }
@@ -136,7 +209,7 @@ async function initialize(
 
   // Keep inference resolution independent of capture/recording resolution.
   // Mask generation always uses the entire input.
-  const crop = face ? surface() : null;
+  const crop = landmarker ? surface() : null;
   if (crop) crop.canvas.width = crop.canvas.height = 256;
   const frame = surface();
   const output = segment ? surface() : null;
@@ -209,13 +282,25 @@ async function initialize(
     }
     frame.clearRect(0, 0, width, height);
     frame.drawImage(source, 0, 0, width, height);
+    segmenter?.segmentForVideo(frame.canvas, timestamp, copyMask);
+    if (faceEngine) {
+      // ONNX inference is async; return the latest completed result and run
+      // the newest snapshot in the background (at most one frame queued).
+      schedule(frame.getImageData(0, 0, width, height));
+      return {
+        landmarks: lastOnnx?.landmarks ?? null,
+        pose: lastOnnx?.pose ?? null,
+        mask: pixels && output ? output.canvas : null,
+        recovered: false,
+        pending: !lastOnnx && (running !== null || pendingFrame !== null),
+      };
+    }
     let result = landmarker?.detectForVideo(frame.canvas, timestamp);
     const retry = face && !result?.faceLandmarks.length && !!lastFace;
     if (retry) result = recover(source, w, h, timestamp);
     const landmarks = result?.faceLandmarks[0] ?? null;
     if (landmarks) lastFace = { points: landmarks, time: timestamp };
     const pose = result?.facialTransformationMatrixes[0]?.data ?? null;
-    segmenter?.segmentForVideo(frame.canvas, timestamp, copyMask);
     return {
       landmarks,
       pose,
@@ -224,11 +309,26 @@ async function initialize(
     };
   }
 
+  async function detectAsync(source: FrameSource, timestamp: number): Promise<Detection> {
+    const current = detect(source, timestamp);
+    if (!faceEngine || !running) return current;
+    await running;
+    return {
+      landmarks: lastOnnx?.landmarks ?? null,
+      pose: lastOnnx?.pose ?? null,
+      mask: current.mask,
+      recovered: false,
+      pending: false,
+    };
+  }
   return {
     detect,
+    detectAsync,
     close,
     reset() {
       lastFace = null;
+      lastOnnx = null;
+      pendingFrame = null;
     },
   };
 }

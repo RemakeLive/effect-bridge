@@ -22,6 +22,8 @@ const modules = [
   "web/scenes",
   "web/signer",
   "web/tracking",
+  "web/onnx-tracking",
+  "web/model-files",
   "web/pkg/effect_bridge",
 ];
 const required = new Set([
@@ -40,6 +42,12 @@ const required = new Set([
   "build/web/portrait.jpg",
   "build/web/pkg/effect_bridge_bg.wasm",
   "build/web/pkg/effect_bridge_bg.wasm.d.ts",
+  "build/web/vendor/onnx/face_detection_short_range.onnx",
+  "build/web/vendor/onnx/face_mesh_Nx3x192x192.onnx",
+  "build/web/vendor/onnx/canonical_face_model.obj",
+  "build/web/vendor/onnxruntime/ort.wasm.min.mjs",
+  "build/web/vendor/onnxruntime/ort-wasm-simd-threaded.mjs",
+  "build/web/vendor/onnxruntime/ort-wasm-simd-threaded.wasm",
   ...modules.flatMap((name) => ["build/" + name + ".js", "build/" + name + ".d.ts"]),
 ]);
 

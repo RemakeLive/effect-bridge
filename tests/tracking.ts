@@ -15,8 +15,15 @@ try {
     if (url.origin !== "http://localhost") return route.abort();
     const path = url.pathname;
     if (path === "/") return route.fulfill({ contentType: "text/html", body: "<!doctype html>" });
-    if (path !== "/tracking.js" && !path.startsWith("/vendor/mediapipe/")) return route.abort();
-    const root = path === "/tracking.js" ? "build/web" : "web";
+    const built = ["/tracking.js", "/onnx-tracking.js", "/model-files.js"].includes(path);
+    if (
+      !built &&
+      !path.startsWith("/vendor/mediapipe/") &&
+      !path.startsWith("/vendor/onnx/") &&
+      !path.startsWith("/vendor/onnxruntime/")
+    )
+      return route.abort();
+    const root = built ? "build/web" : "web";
     return route.fulfill({ path: fileURLToPath(new URL(`../${root}${path}`, import.meta.url)) });
   });
   await page.goto("http://localhost/");
@@ -47,7 +54,7 @@ try {
         canvas.width = image.width;
         canvas.height = image.height;
         context.drawImage(image, 0, 0);
-        const { landmarks, mask } = tracker.detect(canvas, 50);
+        const { landmarks, mask } = await tracker.detectAsync(canvas, 50);
         info.points = landmarks?.length;
         if (!mask) throw Error("Missing portrait mask");
         const pixels = mask.getContext("2d")!.getImageData(0, 0, mask.width, mask.height).data;
@@ -63,7 +70,7 @@ try {
   assert.equal(result.blank, null);
   assert.deepEqual(result.dimensions, [300, 150]);
   if (portrait) {
-    assert.equal(result.points, 478);
+    assert.ok(result.points !== undefined && result.points >= 468, "landmark points");
     assert.ok(result.peak && result.peak > 128, "Expected a person in the confidence mask");
   }
   console.log("Offline tracking passed", result);

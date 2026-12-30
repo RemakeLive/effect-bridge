@@ -18,6 +18,12 @@ export interface EffectBridgeOptions {
   modelsBaseUrl?: string | URL;
   /** Optional initial location for effect_bridge_bg.wasm. Shared across instances. */
   wasmUrl?: string | URL;
+  /** Face tracker provider. Defaults to ONNX with MediaPipe fallback. */
+  trackerProvider?: "onnx" | "mediapipe";
+  /** Optional model loader for hosts that do not serve the vendor directory. */
+  modelLoader?: (
+    kind: "face" | "segment" | "detector" | "mesh" | "canonical",
+  ) => Promise<Uint8Array>;
   /** Background errors, e.g. a failed frame decode or emitter callback. */
   onError?: (error: unknown) => void;
 }
@@ -141,6 +147,8 @@ export async function createEffectBridge(
   const host = await renderer(canvas, report, {
     modelsBaseUrl: modelsRoot,
     wasmUrl: options.wasmUrl,
+    trackerProvider: options.trackerProvider,
+    modelLoader: options.modelLoader,
   });
   let catalog: Promise<LiveGift[]> | undefined;
   let scene: GiftScene | undefined;

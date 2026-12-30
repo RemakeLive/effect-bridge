@@ -6,6 +6,10 @@ The MIT license in this repository covers the original Effect Bridge code. Third
 
 - `web/head-turns.mp4` and `web/portrait.jpg` are an original OBS recording by nglmercer dated 2026-12-29 (13.5 s at 1920 × 1080) and a frame extracted from it at 0.5 s. Both files are © 2026 nglmercer and are distributed with this repository under the MIT License above; keep this credit when redistributing them. The video is resized to 768 × 432 at 12 fps with no audio (SHA-256 `3f817aadd5e05ee39a284614861b5f45a9b196c18d09e5373e474bb81d5e8264`) and the portrait is encoded as a 1280 × 720 JPEG (SHA-256 `77d0a922308c93571457450e7e02327e3de08a48bc442f28bf64a2cca9b649b5`).
 
+## ONNX face tracking
+
+The default face tracker runs BlazeFace and FaceMesh 468 ONNX models converted by [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) (Apache-2.0) from Google's MediaPipe weights (also Apache-2.0, see below), plus MediaPipe's canonical face model from [google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0) for pose fitting. Anchor decoding, weighted NMS and the ROI recipe in `web/onnx-tracking.ts` are adapted from that project's post-processing. Inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT, Microsoft). SHA-256 pins for every downloaded file live in `web/model-files.ts`.
+
 ## GitHub Pages demo
 
 The public editor includes the [Vue runtime](https://github.com/vuejs/core) under MIT and the [MediaPipe Tasks Vision runtime](https://github.com/google-ai-edge/mediapipe) under the [MediaPipe license](https://github.com/RemakeLive/effect-bridge/blob/main/LICENSES/MediaPipe.txt). It uses [fflate](https://github.com/101arrowz/fflate) (copyright 2023 Arjun Barrett, MIT) to unpack selected resources. The embedded [Figtree](https://github.com/erikdkennedy/figtree) font is copyright 2022 The Figtree Project Authors and distributed under the [SIL Open Font License 1.1](https://github.com/RemakeLive/effect-bridge/blob/main/web/ui/figtree/OFL.txt). The published [notices.txt](https://remakelive.github.io/effect-bridge/notices.txt) includes these licenses.

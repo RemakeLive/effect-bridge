@@ -188,7 +188,7 @@ export async function testParallel(page: Page, withGifts: boolean) {
   assert.deepEqual(states.both.giftIds, { face: "6104", screen: "5655" });
   assert.ok(states.both.cap > 1000 && states.both.rose > 100);
   assert.ok(states.lost.cap === 0 && states.lost.rose > 100);
-  assert.equal(states.returned.landmarks, 478);
+  assert.ok(states.returned.landmarks >= 468, "returned landmarks");
   assert.deepEqual(states.faceExpired.giftIds, { face: null, screen: "5655" });
   assert.equal(states.faceExpired.cap, 0);
   assert.deepEqual(states.video.giftIds, { face: "6104", screen: "7168" });
