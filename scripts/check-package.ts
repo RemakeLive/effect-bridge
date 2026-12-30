@@ -22,6 +22,7 @@ const modules = [
   "web/scenes",
   "web/signer",
   "web/tracking",
+  "web/face-queue",
   "web/onnx-tracking",
   "web/model-files",
   "web/pkg/effect_bridge",

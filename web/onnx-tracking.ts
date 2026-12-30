@@ -304,9 +304,16 @@ export async function createFaceEngine(options: FaceEngineOptions): Promise<Face
   const detectorSession = await ort.InferenceSession.create(options.detector, {
     executionProviders: ["wasm"],
   });
-  const meshSession = await ort.InferenceSession.create(options.mesh, {
-    executionProviders: ["wasm"],
-  });
+  let meshSession: OrtSessionLike;
+  try {
+    meshSession = await ort.InferenceSession.create(options.mesh, {
+      executionProviders: ["wasm"],
+    });
+  } catch (error) {
+    // The engine never owns a close handle if initialization fails halfway.
+    await detectorSession.release?.().catch(() => {});
+    throw error;
+  }
   let closed = false;
   async function detect(image: ImageData) {
     if (closed) throw Error("Face engine already closed");
@@ -363,9 +370,10 @@ export async function createFaceEngine(options: FaceEngineOptions): Promise<Face
   return {
     detect,
     close() {
+      if (closed) return;
       closed = true;
-      void detectorSession.release?.();
-      void meshSession.release?.();
+      void detectorSession.release?.().catch(console.error);
+      void meshSession.release?.().catch(console.error);
     },
   };
 }

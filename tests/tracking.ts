@@ -15,7 +15,12 @@ try {
     if (url.origin !== "http://localhost") return route.abort();
     const path = url.pathname;
     if (path === "/") return route.fulfill({ contentType: "text/html", body: "<!doctype html>" });
-    const built = ["/tracking.js", "/onnx-tracking.js", "/model-files.js"].includes(path);
+    const built = [
+      "/tracking.js",
+      "/onnx-tracking.js",
+      "/model-files.js",
+      "/face-queue.js",
+    ].includes(path);
     if (
       !built &&
       !path.startsWith("/vendor/mediapipe/") &&
@@ -61,6 +66,32 @@ try {
         let peak = 0;
         for (let i = 0; i < pixels.length; i += 4) peak = Math.max(peak, pixels[i]);
         info.peak = peak;
+        // One tracker must not reuse the preceding still's landmarks or keep
+        // scheduling a blank still forever.
+        const empty = new Image();
+        const blankCanvas = document.createElement("canvas");
+        blankCanvas.width = image.width;
+        blankCanvas.height = image.height;
+        empty.src = blankCanvas.toDataURL();
+        await empty.decode();
+        const wait = async (source: HTMLImageElement, timestamp: number) => {
+          for (let i = 0; i < 240; i++) {
+            const result = tracker.detect(source, timestamp + i * 50);
+            if (!result.pending) return result;
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          throw Error("Still detection never settled");
+        };
+        const first = await wait(image, 100);
+        if (!first.landmarks?.length) throw Error("Portrait did not settle");
+        const initial = tracker.detect(empty, 13_000);
+        if (initial.landmarks || !initial.pending) throw Error("Stale portrait result");
+        const cleared = await wait(empty, 13_050);
+        if (cleared.landmarks || cleared.pending) throw Error("Blank still did not settle");
+        const again = tracker.detect(empty, 26_000);
+        if (again.landmarks || again.pending) throw Error("Blank still was rescheduled");
+        const restored = await wait(image, 26_050);
+        if (!restored.landmarks?.length) throw Error("Portrait was not reacquired");
       }
       return info;
     } finally {

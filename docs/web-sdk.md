@@ -67,7 +67,7 @@ Run `bun run models` and `bun run gifts` in the source checkout to prepare `web/
 | `giftsBaseUrl`  | `live-gifts/`               | Prepared `catalog.json`, images, videos, meshes and textures  |
 | `wasmUrl`       | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader                  |
 
-Face tracking defaults to the ONNX provider and falls back to MediaPipe when its models or runtime cannot load. Pass `trackerProvider: "mediapipe"` to force the fallback, or supply `modelLoader(kind)` (`detector`, `mesh`, `canonical`, `face`, `segment`) to load model bytes yourself.
+Face tracking defaults to the ONNX provider and falls back to MediaPipe when its models or runtime cannot load. An inference error after startup is reported through the SDK onError callback; it is not treated as an ordinary no-face result. Pass `trackerProvider: "mediapipe"` to force the fallback, or supply `modelLoader(kind)` (`detector`, `mesh`, `canonical`, `face`, `segment`) to load model bytes yourself.
 
 An explicit URL resolves relative to the host document. The first instance initializes the shared WASM module, so set any override on that first call. Bundlers that move the SDK should copy the WASM binary to a static location and supply its URL. Tracking and gifts load on demand.
 

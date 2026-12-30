@@ -5,6 +5,7 @@ import type {
   ImageSegmenterResult,
 } from "@mediapipe/tasks-vision";
 import type { FrameSource } from "./index.js";
+import { createFaceQueue } from "./face-queue.js";
 import { modelFiles } from "./model-files.js";
 import { createFaceEngine, parseCanonical, type FaceEngine } from "./onnx-tracking.js";
 
@@ -95,34 +96,24 @@ async function initialize(
   let segmenter: ImageSegmenter | undefined;
   let faceEngine: FaceEngine | undefined;
   let lastFace: { points: Landmark[]; time: number } | null = null;
-  let lastOnnx: Awaited<ReturnType<FaceEngine["detect"]>> = null;
-  let pendingFrame: ImageData | null = null;
-  let running: Promise<void> | null = null;
+  let queue: ReturnType<typeof createFaceQueue> | undefined;
+  let previousSource: FrameSource | undefined;
+  let previousStill: string | undefined;
   let closed = false;
+  function reset() {
+    lastFace = null;
+    previousSource = undefined;
+    previousStill = undefined;
+    queue?.reset();
+  }
   function close() {
     if (closed) return;
     closed = true;
-    faceEngine?.close();
+    if (queue) queue.close();
+    else faceEngine?.close();
     landmarker?.close();
     recovery?.close();
     segmenter?.close();
-  }
-  function schedule(frameData: ImageData) {
-    if (!faceEngine || closed) return;
-    pendingFrame = frameData;
-    if (running) return;
-    running = (async () => {
-      while (pendingFrame && faceEngine && !closed) {
-        const current = pendingFrame;
-        pendingFrame = null;
-        try {
-          lastOnnx = await faceEngine.detect(current);
-        } catch {
-          lastOnnx = null;
-        }
-      }
-      running = null;
-    })();
   }
   // Default face path is ONNX (YuNet + FaceMesh 468). Any failure to
   // load its models or runtime falls back to the MediaPipe landmarker below.
@@ -207,6 +198,8 @@ async function initialize(
     }
   }
 
+  if (faceEngine) queue = createFaceQueue(faceEngine);
+
   // Keep inference resolution independent of capture/recording resolution.
   // Mask generation always uses the entire input.
   const crop = landmarker ? surface() : null;
@@ -267,8 +260,14 @@ async function initialize(
     return result;
   }
 
-  function detect(source: FrameSource, timestamp: number): Detection {
+  function detect(source: FrameSource, timestamp: number, fresh = false): Detection {
     if (closed) throw new Error("Tracker already closed");
+    const still = source instanceof HTMLImageElement ? source.currentSrc : undefined;
+    if (source !== previousSource || still !== previousStill) {
+      reset();
+      previousSource = source;
+      previousStill = still;
+    }
     const w = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
     const h = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
     if (!w || !h || (!face && !segment))
@@ -283,16 +282,18 @@ async function initialize(
     frame.clearRect(0, 0, width, height);
     frame.drawImage(source, 0, 0, width, height);
     segmenter?.segmentForVideo(frame.canvas, timestamp, copyMask);
-    if (faceEngine) {
-      // ONNX inference is async; return the latest completed result and run
-      // the newest snapshot in the background (at most one frame queued).
-      schedule(frame.getImageData(0, 0, width, height));
+    if (queue) {
+      const { result, pending } = queue.poll(
+        () => frame.getImageData(0, 0, width, height),
+        still !== undefined,
+        fresh,
+      );
       return {
-        landmarks: lastOnnx?.landmarks ?? null,
-        pose: lastOnnx?.pose ?? null,
+        landmarks: result?.landmarks ?? null,
+        pose: result?.pose ?? null,
         mask: pixels && output ? output.canvas : null,
         recovered: false,
-        pending: !lastOnnx && (running !== null || pendingFrame !== null),
+        pending,
       };
     }
     let result = landmarker?.detectForVideo(frame.canvas, timestamp);
@@ -310,25 +311,21 @@ async function initialize(
   }
 
   async function detectAsync(source: FrameSource, timestamp: number): Promise<Detection> {
-    const current = detect(source, timestamp);
-    if (!faceEngine || !running) return current;
-    await running;
+    const current = detect(source, timestamp, true);
+    if (!queue) return current;
+    const { result, pending } = await queue.settle();
     return {
-      landmarks: lastOnnx?.landmarks ?? null,
-      pose: lastOnnx?.pose ?? null,
+      landmarks: result?.landmarks ?? null,
+      pose: result?.pose ?? null,
       mask: current.mask,
       recovered: false,
-      pending: false,
+      pending,
     };
   }
   return {
     detect,
     detectAsync,
     close,
-    reset() {
-      lastFace = null;
-      lastOnnx = null;
-      pendingFrame = null;
-    },
+    reset,
   };
 }

@@ -141,6 +141,8 @@ export async function renderer(
     checking = false;
   let stillSrc: string | null | undefined;
   let trackingPending = false;
+  let inputSource: FrameSource | undefined;
+  let inputStill: string | null | undefined;
   let pose: number[] | null = null;
   let lastModel: GiftModel | null | undefined;
   let landmarks: Landmark[] = [];
@@ -195,6 +197,11 @@ export async function renderer(
     screen?: ScreenLayer,
   ): FrameResult["status"] {
     const still = src instanceof HTMLImageElement ? src.currentSrc : null;
+    if (src !== inputSource || still !== inputStill) {
+      clear();
+      inputSource = src;
+      inputStill = still;
+    }
     // A still is only unchanged once async tracking has settled: the first
     // synchronous detect() may return before ONNX inference completes.
     const unchanged = still && still === stillSrc && !trackingPending;

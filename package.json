@@ -67,7 +67,7 @@
     "test:package": "bun scripts/check-package.ts",
     "package": "bun run build && bun scripts/package.ts",
     "test:dev": "bun tests/dev.ts",
-    "test:browser": "bun run test:sdk && bun tests/browser.ts && bun run test:directory && bun run test:dev"
+    "test:browser": "bun run test:sdk && bun tests/browser.ts && bun run test:directory && bun run test:dev && bun run test:tracking web/portrait.jpg"
   },
   "dependencies": {
     "onnxruntime-web": "1.31.1",
