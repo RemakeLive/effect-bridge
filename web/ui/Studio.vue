@@ -30,6 +30,7 @@ const {
   seekAnimation,
   toggleTimer,
   removeLayer,
+  clearLayer,
   openLayer,
   openBackground,
   clearBackground,
@@ -336,7 +337,7 @@ watch(
               <button id="once" @click="toggleTimer">
                 <Icon name="play" />{{ state.timed ? "Loop" : "Play once" }}
               </button>
-              <button id="remove" @click="removeLayer"><Icon name="close" />Clear</button>
+              <button id="remove" @click="clearLayer"><Icon name="close" />Clear</button>
             </template>
             <span v-else class="subtle">Select a gift to preview</span>
           </div>
@@ -463,7 +464,7 @@ watch(
                     state.timed ? state.timerStatus : description[state.gift.kind]
                   }}</small>
                 </div>
-                <button @click="removeLayer" aria-label="Remove gift" title="Remove gift">
+                <button @click="clearLayer" aria-label="Remove gift" title="Remove gift">
                   <Icon name="close" />
                 </button>
               </div>
@@ -488,7 +489,7 @@ watch(
             <template v-if="state.tab === 'Layer' || state.tab === 'Gifts'">
               <div class="layerTool">
                 <button @click="openLayer"><Icon name="folder" />Open overlay</button>
-                <button v-if="state.layerName && !state.gift" @click="removeLayer">Remove</button>
+                <button v-if="state.layerName && !state.gift" @click="clearLayer">Remove</button>
                 <p v-if="state.tab === 'Layer'">
                   {{ state.layerName || "Choose an image or video to place over your source." }}
                 </p>

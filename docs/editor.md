@@ -56,6 +56,8 @@ Open [Gifts → Directory](http://127.0.0.1:8795/directory.html) to search the [
 
 Open [Gifts](http://127.0.0.1:8795/?gifts) to watch the maintainer's sample recording in **Head turns**. Choose **Portrait** for a [still test image](../portrait.md), **Camera** or **Open media** for your own source. Append `&source=portrait` to a gift link for the still. **Yaw** estimates the head angle. **Landmarks · preview only** draws the 478 tracked points in the editor. OBS and recordings omit these diagnostics.
 
+The last previewed gift is remembered in the browser and restored on the next visit without `?gifts=`, so the editor does not reopen on the bare original video. Enabling **Face** tracking or **Landmarks** with no gift selected picks the remembered gift, or Cap (6104) when there is none yet. Timed LIVE gifts do not overwrite the remembered preview, expiry does not clear it, and **Remove**/**Clear** forgets it on purpose.
+
 Click a gift for a looping preview. **Pause** and the frame slider in **Gifts** control Heart Me or Money Gun independently of the video controls under the preview. **Play once** restarts the gift with its timer or clip duration. Expand **Source files & IDs** to see the gift ID, effect ID and local media. Original packages stay in `target/probes/common/<effectId>.zip`.
 
 The included silent sample `web/head-turns.mp4` is the maintainer's own 13.5 s OBS recording from 2026-12-29, resized to 768 × 432 at 12 fps with no audio, and `web/portrait.jpg` is a frame extracted from it at 0.5 s (see [portrait](../portrait.md)). Both files are © 2026 nglmercer under the MIT License; keep that credit when sharing them. See [third-party notices](../THIRD_PARTY_NOTICES.md).

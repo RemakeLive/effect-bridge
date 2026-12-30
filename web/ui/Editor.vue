@@ -32,6 +32,7 @@ const {
   seekAnimation,
   toggleTimer,
   removeLayer,
+  clearLayer,
   openLayer,
   openBackground,
   clearBackground,
@@ -248,7 +249,7 @@ const vThumbnail = {
               <button class="primary" @click="toggleTimer">
                 {{ state.timed ? "Keep preview" : "Play once" }}
               </button>
-              <button @click="removeLayer">Remove</button>
+              <button @click="clearLayer">Remove</button>
             </div>
             <p v-if="state.timed" id="timerStatus" class="hint">{{ state.timerStatus }}</p>
             <label v-if="params.followFace && !state.gift"

@@ -13,6 +13,14 @@ await withEditor(async ({ page, url }) => {
     await page.locator("[data-gift][aria-pressed=true]").getAttribute("data-gift"),
     "6104",
   );
+  // The previewed gift is remembered: reopening without ?gifts= restores it
+  // instead of showing the bare original source.
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("effect-bridge:selected-gift")),
+    "6104",
+  );
+  await page.goto(url + "?source=portrait");
+  await page.waitForFunction(() => document.querySelector('[data-gift="6104"][aria-pressed=true]'));
   const toggle = (key: string) =>
     page.evaluate(
       (key) => document.querySelector<HTMLElement>('[data-key="' + key + '"]')!.click(),
@@ -53,9 +61,9 @@ await withEditor(async ({ page, url }) => {
       if (pixels[4 * i + 3] < 128) continue;
       const y = 1 - Math.floor(i / out.width) / out.height;
       if (y < 0.46) bands[0]++;
-      if (y > 0.5 && y < 0.63) bands[1]++;
+      if (y > 0.28 && y < 0.42) bands[1]++;
     }
-    return bands[0] > 20000 && bands[1] > 400 && bands[1] < 7000;
+    return bands[0] > 20000 && bands[1] > 2000 && bands[1] < 15000;
   });
   const pending = page.waitForEvent("download");
   await page.evaluate(() => document.querySelector<HTMLElement>("#save")!.click());

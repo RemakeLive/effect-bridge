@@ -172,6 +172,34 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
         .then(() => fn(...args))
         .catch(report);
   }
+  // Remember the last explicitly previewed gift so reopening the editor (or
+  // enabling face tracking) never falls back to the bare original video.
+  // Timed LIVE/API events do not overwrite it, and expiry does not clear it;
+  // only the explicit Remove/Clear buttons forget it (clearLayer).
+  const giftStorageKey = "effect-bridge:selected-gift";
+  function savedGiftId(): string | null {
+    try {
+      return localStorage.getItem(giftStorageKey);
+    } catch {
+      return null;
+    }
+  }
+  function saveGiftId(id?: string) {
+    try {
+      if (id) localStorage.setItem(giftStorageKey, id);
+      else localStorage.removeItem(giftStorageKey);
+    } catch {
+      return;
+    }
+  }
+  function ensureGift() {
+    if (disposed || layer) return;
+    const item =
+      choices.find((c) => c.id === savedGiftId()) ??
+      choices.find((c) => c.id === "6104") ??
+      choices.find((c) => c.giftType === 4);
+    if (item?.id) void playGift({ id: item.id }, true).catch(report);
+  }
   function show(name: Tab = state.tab) {
     if (state.tab !== name) panel.value?.scrollTo(0, 0);
     state.tab = name;
@@ -219,6 +247,7 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     params[key] = n;
     if (key === "showMesh" && n) params.trackFace = 1;
     if (key === "trackFace" && !n) params.showMesh = 0;
+    if (n && (key === "trackFace" || key === "showMesh")) ensureGift();
     if (key === "followFace" && !n) timed = false;
     if (["showMesh", "trackFace", "followFace"].includes(key)) show();
     if (foundationKeys.includes(key) && n > 0) {
@@ -321,6 +350,7 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
       await change(selected === "portrait" ? "portrait" : "motion");
     }
     if (disposed || !(await setLayer(gift, null, false, "Gifts"))) return false;
+    if (preview) saveGiftId(gift.id);
     if (!gift.anchor && !gift.giftType) {
       params.followFace = 1;
       params.faceAnchor = 2;
@@ -412,6 +442,10 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     library.value?.close();
   }
 
+  function clearLayer() {
+    saveGiftId();
+    removeLayer();
+  }
   function removeLayer() {
     ++layerVersion;
     layer?.close?.();
@@ -818,21 +852,23 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     await buildStrip();
     if (disposed) return;
     const previewId = query.get("gifts");
-    if (previewId !== null) {
+    const savedId = previewId === null ? savedGiftId() : null;
+    if (previewId !== null || savedId) {
       const item = choices.find(
         (g) =>
-          g.id === (previewId || "6104") ||
-          g.effectId === previewId ||
-          g.studio?.some((row) => row.effectId === previewId),
+          g.id === (previewId || savedId || "6104") ||
+          (previewId !== null &&
+            (g.effectId === previewId || g.studio?.some((row) => row.effectId === previewId))),
       );
       if (!hosted) show("Gifts");
-      if (!item)
-        report(
-          hosted
-            ? "This gift is unavailable in the browser demo."
-            : "This effect is not in the local gift library.",
-        );
-      else if (hosted) void playGift({ id: item.id }, true).catch(report);
+      if (!item) {
+        if (previewId !== null)
+          report(
+            hosted
+              ? "This gift is unavailable in the browser demo."
+              : "This effect is not in the local gift library.",
+          );
+      } else if (hosted) void playGift({ id: item.id }, true).catch(report);
       else await playGift({ id: item.id }, true);
     }
     if (disposed) return;
@@ -922,6 +958,7 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     setParam,
     choose: run(choose),
     removeLayer,
+    clearLayer,
     reset,
     save,
     openLut,
