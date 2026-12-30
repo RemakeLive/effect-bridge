@@ -176,7 +176,8 @@ await withEditor(async ({ page, url }) => {
       assert.equal(ok, true, id);
       assert.equal(state.giftId, id);
       assert.ok(area > 10 && area < (640 * 360) / 2, "Unexpected " + id + " coverage " + area);
-      if (["6104", "6427", "7934"].includes(id)) assert.equal(state.landmarks, 478, id);
+      if (["6104", "6427", "7934"].includes(id))
+        assert.ok(state.landmarks >= 468, id + " landmarks");
       assert.equal(expired, null, id);
       assert.equal(left, 0, id);
     }

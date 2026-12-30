@@ -15,8 +15,20 @@ try {
     if (url.origin !== "http://localhost") return route.abort();
     const path = url.pathname;
     if (path === "/") return route.fulfill({ contentType: "text/html", body: "<!doctype html>" });
-    if (path !== "/tracking.js" && !path.startsWith("/vendor/mediapipe/")) return route.abort();
-    const root = path === "/tracking.js" ? "build/web" : "web";
+    const built = [
+      "/tracking.js",
+      "/onnx-tracking.js",
+      "/model-files.js",
+      "/face-queue.js",
+    ].includes(path);
+    if (
+      !built &&
+      !path.startsWith("/vendor/mediapipe/") &&
+      !path.startsWith("/vendor/onnx/") &&
+      !path.startsWith("/vendor/onnxruntime/")
+    )
+      return route.abort();
+    const root = built ? "build/web" : "web";
     return route.fulfill({ path: fileURLToPath(new URL(`../${root}${path}`, import.meta.url)) });
   });
   await page.goto("http://localhost/");
@@ -47,13 +59,39 @@ try {
         canvas.width = image.width;
         canvas.height = image.height;
         context.drawImage(image, 0, 0);
-        const { landmarks, mask } = tracker.detect(canvas, 50);
+        const { landmarks, mask } = await tracker.detectAsync(canvas, 50);
         info.points = landmarks?.length;
         if (!mask) throw Error("Missing portrait mask");
         const pixels = mask.getContext("2d")!.getImageData(0, 0, mask.width, mask.height).data;
         let peak = 0;
         for (let i = 0; i < pixels.length; i += 4) peak = Math.max(peak, pixels[i]);
         info.peak = peak;
+        // One tracker must not reuse the preceding still's landmarks or keep
+        // scheduling a blank still forever.
+        const empty = new Image();
+        const blankCanvas = document.createElement("canvas");
+        blankCanvas.width = image.width;
+        blankCanvas.height = image.height;
+        empty.src = blankCanvas.toDataURL();
+        await empty.decode();
+        const wait = async (source: HTMLImageElement, timestamp: number) => {
+          for (let i = 0; i < 240; i++) {
+            const result = tracker.detect(source, timestamp + i * 50);
+            if (!result.pending) return result;
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          throw Error("Still detection never settled");
+        };
+        const first = await wait(image, 100);
+        if (!first.landmarks?.length) throw Error("Portrait did not settle");
+        const initial = tracker.detect(empty, 13_000);
+        if (initial.landmarks || !initial.pending) throw Error("Stale portrait result");
+        const cleared = await wait(empty, 13_050);
+        if (cleared.landmarks || cleared.pending) throw Error("Blank still did not settle");
+        const again = tracker.detect(empty, 26_000);
+        if (again.landmarks || again.pending) throw Error("Blank still was rescheduled");
+        const restored = await wait(image, 26_050);
+        if (!restored.landmarks?.length) throw Error("Portrait was not reacquired");
       }
       return info;
     } finally {
@@ -63,7 +101,7 @@ try {
   assert.equal(result.blank, null);
   assert.deepEqual(result.dimensions, [300, 150]);
   if (portrait) {
-    assert.equal(result.points, 478);
+    assert.ok(result.points !== undefined && result.points >= 468, "landmark points");
     assert.ok(result.peak && result.peak > 128, "Expected a person in the confidence mask");
   }
   console.log("Offline tracking passed", result);

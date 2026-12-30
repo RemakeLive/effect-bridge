@@ -6,7 +6,10 @@ export const hosted = import.meta.env.MODE === "pages";
 
 export async function loadHostedModel(kind: keyof typeof modelFiles) {
   const { url, sha256, file } = modelFiles[kind];
-  const response = await fetch(url, {
+  // ONNX weights ship inside the Pages artifact (the release host sends no
+  // CORS headers); MediaPipe fallback/segment models load remotely.
+  const sameOrigin = kind === "detector" || kind === "mesh" || kind === "canonical";
+  const response = await fetch(sameOrigin ? `./vendor/onnx/${file}` : url, {
     credentials: "omit",
     referrerPolicy: "no-referrer",
     signal: AbortSignal.timeout(120_000),

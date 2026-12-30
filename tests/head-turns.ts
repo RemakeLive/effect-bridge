@@ -23,15 +23,18 @@ await withEditor(async ({ page, url }) => {
         const seek = new Promise<Event>((resolve) => (video.onseeked = resolve));
         video.currentTime = t;
         await seek;
-        const { landmarks, pose, recovered } = tracker.detect(video, Math.round(t * 1000));
+        const { landmarks, pose, recovered } = await tracker.detectAsync(
+          video,
+          Math.round(t * 1000),
+        );
         if (recovered) retries++;
-        if (landmarks?.length === 478 && pose)
+        if (landmarks && landmarks.length >= 468 && pose)
           yaw.push(Math.round((Math.atan2(pose[8], pose[10]) * 180) / Math.PI));
       }
       const blank = document.createElement("canvas");
       blank.width = video.videoWidth;
       blank.height = video.videoHeight;
-      const lost = tracker.detect(blank, Math.ceil(video.duration * 1000));
+      const lost = await tracker.detectAsync(blank, Math.ceil(video.duration * 1000));
       return {
         count,
         tracked: yaw.length,

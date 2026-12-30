@@ -23,6 +23,8 @@ const pageAssets = [
   /^(?:app-[\w-]+\.js|assets\/[\w-]+\.css)$/,
   /^pkg\/effect_bridge(?:\.js|_bg\.wasm)$/,
   /^vendor\/mediapipe\/(?:wasm\/)?\w+\.(?:m?js|wasm)$/,
+  /^vendor\/onnx\/[\w.-]+$/,
+  /^vendor\/onnxruntime\/[\w.-]+$/,
   /^(?:head-turns\.mp4|portrait\.jpg)$/,
 ];
 
@@ -189,13 +191,13 @@ async function checkEditor(page: Page, site: URL) {
 
   if (gifts) {
     await checkGifts(page);
-    assert.deepEqual([...models], [modelFiles.face.url]);
+    assert.equal(models.size, 0, "ONNX face models must load same-origin, not from Google");
   }
   if (tracking) {
     await page.getByRole("button", { name: "Face", exact: true }).click();
     await page.locator('[data-key="showMesh"]').check();
     await page.locator("#status:text('Face tracked')").waitFor({ timeout: 90000 });
-    assert.deepEqual([...models], [modelFiles.face.url]);
+    assert.equal(models.size, 0, "ONNX face models must load same-origin, not from Google");
     await page.locator("#yaw").waitFor();
     assert.match(await page.locator("#yaw").innerText(), /Yaw -?\d+°/);
     await page.waitForFunction(() => {

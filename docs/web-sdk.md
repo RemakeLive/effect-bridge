@@ -57,13 +57,17 @@ Call `render` with a ready video, decoded image or canvas. Use the same monotoni
 
 ## Optional models and gifts
 
-Run `bun run models` and `bun run gifts` in the source checkout to prepare `web/vendor/mediapipe/` and `web/live-gifts/`. Serve those directories alongside your app, or use the [host's optional `assetsRoot`](live.md#use-an-existing-live-connection) with the packaged editor. The package omits the model downloads, gift media and Studio cache. Use trusted directories under the same origin. Keep downloaded media local and observe the terms for any assets you use.
+Run `bun run models` and `bun run gifts` in the source checkout to prepare `web/vendor/` and `web/live-gifts/`. Serve those directories alongside your app, or use the [host's optional `assetsRoot`](live.md#use-an-existing-live-connection) with the packaged editor. The package ships the ONNX face models and ONNX Runtime Web bundle, but omits the MediaPipe model downloads, gift media and Studio cache. Use trusted directories under the same origin. Keep downloaded media local and observe the terms for any assets you use.
 
-| Option          | Default relative to the SDK | Contents                                                     |
-| --------------- | --------------------------- | ------------------------------------------------------------ |
-| `modelsBaseUrl` | `vendor/mediapipe/`         | MediaPipe runtime, `wasm/`, face landmarker and segmenter    |
-| `giftsBaseUrl`  | `live-gifts/`               | Prepared `catalog.json`, images, videos, meshes and textures |
-| `wasmUrl`       | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader                 |
+| Option          | Default relative to the SDK | Contents                                                      |
+| --------------- | --------------------------- | ------------------------------------------------------------- |
+| `modelsBaseUrl` | `vendor/mediapipe/`         | MediaPipe runtime, `wasm/`, fallback landmarker and segmenter |
+| (sibling)       | `vendor/onnx/`              | YuNet detector + FaceMesh 468 ONNX models, canonical model    |
+| (sibling)       | `vendor/onnxruntime/`       | ONNX Runtime Web bundle and WASM binary                       |
+| `giftsBaseUrl`  | `live-gifts/`               | Prepared `catalog.json`, images, videos, meshes and textures  |
+| `wasmUrl`       | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader                  |
+
+Face tracking defaults to the ONNX provider and falls back to MediaPipe when its models or runtime cannot load. An inference error after startup is reported through the SDK onError callback; it is not treated as an ordinary no-face result. Pass `trackerProvider: "mediapipe"` to force the fallback, or supply `modelLoader(kind)` (`detector`, `mesh`, `canonical`, `face`, `segment`) to load model bytes yourself.
 
 An explicit URL resolves relative to the host document. The first instance initializes the shared WASM module, so set any override on that first call. Bundlers that move the SDK should copy the WASM binary to a static location and supply its URL. Tracking and gifts load on demand.
 

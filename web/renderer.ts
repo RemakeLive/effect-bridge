@@ -1,5 +1,11 @@
 import init, { Engine } from "./pkg/effect_bridge.js";
-import { createTracker, type Tracker, type Landmark, type ModelLoader } from "./tracking.js";
+import {
+  createTracker,
+  type Tracker,
+  type Landmark,
+  type ModelLoader,
+  type TrackerProvider,
+} from "./tracking.js";
 import type { ComposerNode, FrameSource, FrameResult } from "./index.js";
 import type { GiftModel } from "./gift-model.js";
 
@@ -18,6 +24,7 @@ interface RendererOptions {
   modelLoader?: ModelLoader;
   modelsBaseUrl?: string | undefined;
   wasmUrl?: string | URL | undefined;
+  trackerProvider?: TrackerProvider | undefined;
 }
 export type Renderer = Awaited<ReturnType<typeof renderer>>;
 type ComposerInput =
@@ -49,7 +56,7 @@ let wasm: ReturnType<typeof init> | undefined;
 export async function renderer(
   canvas: HTMLCanvasElement,
   report: (error: unknown) => void,
-  { modelsBaseUrl, wasmUrl, modelLoader }: RendererOptions = {},
+  { modelsBaseUrl, wasmUrl, modelLoader, trackerProvider }: RendererOptions = {},
 ) {
   wasm ??= init(wasmUrl ? { module_or_path: wasmUrl } : undefined).catch((error: unknown) => {
     wasm = undefined;
@@ -133,12 +140,16 @@ export async function renderer(
     headSize = 0,
     checking = false;
   let stillSrc: string | null | undefined;
+  let trackingPending = false;
+  let inputSource: FrameSource | undefined;
+  let inputStill: string | null | undefined;
   let pose: number[] | null = null;
   let lastModel: GiftModel | null | undefined;
   let landmarks: Landmark[] = [];
   let points = new Float32Array(0);
   function clear() {
     tracker?.reset();
+    trackingPending = false;
     stillSrc = undefined;
     landmarks = [];
     headSize = 0;
@@ -163,6 +174,7 @@ export async function renderer(
           segment: !!(mode & 2),
           modelsBaseUrl,
           modelLoader,
+          provider: trackerProvider,
         })
           .then((task) => {
             if (current === generation) tracker = task;
@@ -185,11 +197,19 @@ export async function renderer(
     screen?: ScreenLayer,
   ): FrameResult["status"] {
     const still = src instanceof HTMLImageElement ? src.currentSrc : null;
-    const unchanged = still && still === stillSrc;
+    if (src !== inputSource || still !== inputStill) {
+      clear();
+      inputSource = src;
+      inputStill = still;
+    }
+    // A still is only unchanged once async tracking has settled: the first
+    // synchronous detect() may return before ONNX inference completes.
+    const unchanged = still && still === stillSrc && !trackingPending;
     if (tracker && !unchanged && time - last >= (mode & 1 ? 30 : 50)) {
       last = time;
       try {
         const detection = tracker.detect(src, Math.floor(time));
+        trackingPending = detection.pending ?? false;
         const mask = detection.mask;
         landmarks = detection.landmarks ?? [];
         pose = detection.pose;

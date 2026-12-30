@@ -1,5 +1,7 @@
 import { $ } from "bun";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { modelFiles } from "../web/model-files.ts";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +43,25 @@ for (const name of [
 ]) {
   await include(join(runtime, name), "vendor/mediapipe/" + name);
 }
+// ONNX face models ship in the artifact (same-origin; the release host
+// sends no CORS headers). Downloads are SHA-256 pinned like the installers.
+await mkdir(join(out, "vendor/onnx"), { recursive: true });
+for (const kind of ["detector", "mesh", "canonical"] as const) {
+  const { file, url, sha256 } = modelFiles[kind];
+  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!response.ok) throw Error(`${file} download failed (HTTP ${response.status})`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (createHash("sha256").update(bytes).digest("hex") !== sha256)
+    throw Error(`Unexpected SHA-256 for ${file}`);
+  await writeFile(join(out, "vendor/onnx", file), bytes);
+  files.add("vendor/onnx/" + file);
+}
+for (const name of [
+  "ort.wasm.min.mjs",
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.wasm",
+])
+  await include(join("node_modules/onnxruntime-web/dist", name), "vendor/onnxruntime/" + name);
 const notices = await Promise.all(
   [
     "THIRD_PARTY_NOTICES.md",

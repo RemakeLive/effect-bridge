@@ -70,6 +70,7 @@ jobs:
       - run: cargo clippy --locked --lib --target wasm32-unknown-unknown --no-default-features -- -D warnings
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: bun x --no-install playwright install --with-deps --only-shell chromium
+      - run: bun run models
       - run: bun run package
       - run: bun run test:browser
       - name: Optional face tracking and gift checks
