@@ -189,6 +189,20 @@ async function checkEditor(page: Page, site: URL) {
   for (const width of [320, 390, 861, 1440]) await checkLayout(page, width);
   await checkControls(page);
 
+  await page.getByLabel("Choose a sample").click();
+  await page.locator("#village").click();
+  await page.locator("#village.active").waitFor({ state: "attached" });
+  await page.getByLabel("Pause", { exact: true }).click();
+  const seek = page.getByLabel("Seek", { exact: true });
+  assert.equal(await seek.getAttribute("max"), "32");
+  await seek.fill("21");
+  await page.waitForFunction(() => document.querySelector("#time")?.textContent?.includes("00:21"));
+  await checkLayout(page, 390);
+  await checkLayout(page, 1440);
+  await page.getByLabel("Choose a sample").click();
+  await page.locator("#motion").click();
+  await page.locator("#motion.active").waitFor({ state: "attached" });
+
   if (gifts) {
     await checkGifts(page);
     assert.equal(models.size, 0, "ONNX face models must load same-origin, not from Google");

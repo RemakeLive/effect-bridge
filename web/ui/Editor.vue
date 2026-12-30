@@ -46,6 +46,7 @@ const {
 } = useEditor();
 const sources = [
   { id: "demo", title: "Demo" },
+  { id: "village", title: "Voxel village" },
   { id: "portrait", title: "Portrait" },
   { id: "motion", title: "Head turns" },
   { id: "file", title: "Open media" },

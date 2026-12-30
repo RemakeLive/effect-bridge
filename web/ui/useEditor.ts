@@ -22,6 +22,7 @@ import {
 import { renderer, type Renderer, type TextureSlot } from "../renderer.ts";
 import { hosted, loadHostedModel } from "./pages.ts";
 import { demo } from "../demo.ts";
+import { createVillageStory, villageDuration } from "../village-story.ts";
 import {
   assetUrl as url,
   media,
@@ -35,7 +36,7 @@ import {
 } from "../media.ts";
 import { tabs, foundationKeys, type Params, type Tab, type Control } from "../controls.ts";
 
-type Source = "demo" | "portrait" | "motion" | "file" | "camera";
+type Source = "village" | "demo" | "portrait" | "motion" | "file" | "camera";
 type Frame = HTMLImageElement | HTMLCanvasElement;
 interface EditorLayer {
   name: string;
@@ -73,6 +74,7 @@ function formatTime(s: number) {
 }
 
 export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
+  let village: ReturnType<typeof createVillageStory> | undefined;
   let capScene: ReturnType<typeof createScene> | undefined;
   const output = useTemplateRef<HTMLCanvasElement>("output");
   const landmarks = useTemplateRef<HTMLCanvasElement>("landmarks");
@@ -663,8 +665,9 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     state.size = canvas.width + " × " + canvas.height;
     state.canPlay = kind !== "camera" && (!next || !!video());
     const current = video();
-    state.canSeek = !!current && !current.srcObject;
-    state.duration = state.canSeek && current ? current.duration : 1;
+    state.canSeek = kind === "village" || (!!current && !current.srcObject);
+    state.duration =
+      kind === "village" ? villageDuration : state.canSeek && current ? current.duration : 1;
     state.seek = 0;
     state.source = kind;
     playback();
@@ -690,8 +693,10 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
       rendererHost.upload("sticker", layer.el);
     if (background?.el instanceof HTMLVideoElement && background.el.readyState >= 2)
       rendererHost.upload("background", background.el);
+    if (state.source === "village") elapsed %= villageDuration;
     const status = rendererHost.draw(
-      source?.el ?? demo(elapsed),
+      source?.el ??
+        (state.source === "village" ? (village ??= createVillageStory())(elapsed) : demo(elapsed)),
       now,
       layer && {
         asset: layer.asset,
@@ -749,7 +754,7 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
 
     state.status = status;
     state.time = formatTime(video()?.currentTime ?? elapsed);
-    if (state.canSeek) state.seek = video()?.currentTime ?? 0;
+    if (state.canSeek) state.seek = video()?.currentTime ?? elapsed;
     relay?.send();
   }
 
@@ -834,7 +839,8 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
     const query = new URLSearchParams(location.search);
     if (hosted) {
       try {
-        await change(query.get("source") === "portrait" ? "portrait" : "motion");
+        const requested = query.get("source");
+        await change(requested === "portrait" || requested === "village" ? requested : "motion");
         if (disposed) return;
         if (state.canSeek && matchMedia("(prefers-reduced-motion: reduce)").matches) {
           state.paused = true;
@@ -944,6 +950,8 @@ export function useEditor(preloads?: ReturnType<typeof createHostedGifts>) {
   function seek(value: number) {
     const el = video();
     if (el) el.currentTime = value;
+    else if (state.source === "village" && Number.isFinite(value))
+      elapsed = Math.max(0, Math.min(villageDuration - 0.001, value));
   }
   function compare(e: PointerEvent) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);

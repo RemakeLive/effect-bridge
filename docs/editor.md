@@ -4,7 +4,7 @@
 
 ## Try the web editor
 
-The [GitHub Pages editor](https://remakelive.github.io/effect-bridge/) opens **Head turns** with tracking off. Choose another sample from the menu above the preview, use **Open media** or select **Camera**. The video stays in your browser.
+The [GitHub Pages editor](https://remakelive.github.io/effect-bridge/) opens **Head turns** with tracking off. Choose another sample from the menu above the preview, use **Open media** or select **Camera**. The video stays in your browser. **Voxel village** is a 32-second, original block-built 3D story with Spanish captions, animated lighting and camera movement. It uses no downloaded game assets; pause, scrub, apply color effects or record it like other samples.
 
 1. Select [Heart Me](https://remakelive.github.io/effect-bridge/?gifts=7934) or [Cap](https://remakelive.github.io/effect-bridge/?gifts=6104) under **Gifts** to start face tracking. Enable **Face → Landmarks · preview only** to see the mesh. **Money Gun** plays across the screen and **Rose** shows a tray icon. Each selection replaces the previous gift.
 2. Open **Settings** for the selected gift. For Heart Me or Money Gun, pause or scrub the animation independently of the clip. Try **66 / 95** on Heart Me and watch the frozen heart follow the turn. **Play once** starts a timed event, **Loop** returns to preview and **Clear** removes the gift.

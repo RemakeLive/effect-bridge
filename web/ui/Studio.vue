@@ -46,6 +46,7 @@ const examples = [
   { id: "motion", title: "Head turns", icon: "video" },
   { id: "portrait", title: "Portrait", icon: "cameraStill" },
   { id: "demo", title: "Landscape", icon: "picture" },
+  { id: "village", title: "Voxel village", icon: "video" },
 ] as const;
 const description = {
   model: "3D face",
