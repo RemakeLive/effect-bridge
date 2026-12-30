@@ -8,7 +8,7 @@ The MIT license in this repository covers the original Effect Bridge code. Third
 
 ## ONNX face tracking
 
-The default face tracker runs BlazeFace and FaceMesh 468 ONNX models converted by [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) (Apache-2.0) from Google's MediaPipe weights (also Apache-2.0, see below), plus MediaPipe's canonical face model from [google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0) for pose fitting. Anchor decoding, weighted NMS and the ROI recipe in `web/onnx-tracking.ts` are adapted from that project's post-processing. Inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT, Microsoft). SHA-256 pins for every downloaded file live in `web/model-files.ts`.
+The default face tracker detects with [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT; the dynamic-input 2026may ONNX weights ship via the [pollen-robotics mirror](https://huggingface.co/pollen-robotics/face_detection_yunet_2026may)) and runs FaceMesh 468 ONNX models converted by [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) (Apache-2.0) from Google's MediaPipe weights (also Apache-2.0, see below), plus MediaPipe's canonical face model from [google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0) for pose fitting. The ROI recipe in `web/onnx-tracking.ts` is adapted from that project's post-processing. Inference uses [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT, Microsoft). SHA-256 pins for every downloaded file live in `web/model-files.ts`.
 
 ## GitHub Pages demo
 

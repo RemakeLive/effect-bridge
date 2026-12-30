@@ -124,7 +124,7 @@ async function initialize(
       running = null;
     })();
   }
-  // Default face path is ONNX (BlazeFace + FaceMesh 468). Any failure to
+  // Default face path is ONNX (YuNet + FaceMesh 468). Any failure to
   // load its models or runtime falls back to the MediaPipe landmarker below.
   if (face && provider !== "mediapipe") {
     try {

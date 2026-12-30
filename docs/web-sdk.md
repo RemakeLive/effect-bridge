@@ -62,7 +62,7 @@ Run `bun run models` and `bun run gifts` in the source checkout to prepare `web/
 | Option          | Default relative to the SDK | Contents                                                      |
 | --------------- | --------------------------- | ------------------------------------------------------------- |
 | `modelsBaseUrl` | `vendor/mediapipe/`         | MediaPipe runtime, `wasm/`, fallback landmarker and segmenter |
-| (sibling)       | `vendor/onnx/`              | BlazeFace + FaceMesh 468 ONNX models, canonical face model    |
+| (sibling)       | `vendor/onnx/`              | YuNet detector + FaceMesh 468 ONNX models, canonical model    |
 | (sibling)       | `vendor/onnxruntime/`       | ONNX Runtime Web bundle and WASM binary                       |
 | `giftsBaseUrl`  | `live-gifts/`               | Prepared `catalog.json`, images, videos, meshes and textures  |
 | `wasmUrl`       | `pkg/effect_bridge_bg.wasm` | Rust WASM binary matching the bundled loader                  |

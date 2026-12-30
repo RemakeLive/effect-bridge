@@ -1,10 +1,13 @@
-// ONNX face tracker: BlazeFace detector + FaceMesh 468 landmarks, both
-// Apache-2.0 weights exported to ONNX by yakhyo/mediapipe-face-mesh-onnx
-// from Google's MediaPipe releases. Anchor decoding, weighted NMS and the
-// ROI recipe are adapted from that project's Python post-processing (also
-// Apache-2.0). Runtime is onnxruntime-web (MIT), loaded as an external
-// vendor bundle like the MediaPipe runtime, so the editor bundle stays lean
-// and nothing loads until tracking is requested.
+// ONNX face tracker: YuNet detector (MIT, OpenCV Zoo 2026may dynamic
+// variant) + FaceMesh 468 landmarks (Apache-2.0 weights exported to ONNX
+// by yakhyo/mediapipe-face-mesh-onnx from Google's MediaPipe releases).
+// YuNet decoding follows the upstream head layout (score = sqrt(cls*obj),
+// box/landmark offsets in cells, greedy NMS); the ROI recipe is adapted
+// from the yakhyo post-processing (also Apache-2.0). Runtime is
+// onnxruntime-web (MIT), loaded as an external vendor bundle like the
+// MediaPipe runtime, so the editor bundle stays lean and nothing loads
+// until tracking is requested. Detection runs at 320px and only escalates
+// to 640px when no face is found there, for small/distant faces.
 //
 // The ONNX graphs are bare networks (no MediaPipe graph post-processing):
 // detector boxes/keypoints are decoded here, the mesh sees a square ROI
@@ -37,7 +40,7 @@ export interface FaceEngine {
   close(): void;
 }
 
-const DETECTOR_SIZE = 128;
+const DETECTOR_SIZES = [320, 640] as const;
 const MESH_SIZE = 192;
 const NUM_LANDMARKS = 468;
 const DEPTH_SCALE = 0.65;
@@ -48,7 +51,8 @@ function sample(
   image: ImageData,
   map: readonly number[],
   size: number,
-  mode: "01" | "pm1",
+  mode: "01" | "pm1" | "raw",
+  order: "rgb" | "bgr" = "rgb",
 ): Float32Array {
   const { data, width, height } = image;
   const out = new Float32Array(3 * size * size);
@@ -70,9 +74,10 @@ function sample(
           [x0 + 1, y0 + 1, fx * fy],
         ] as const) {
           if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
-          v += (data[(yy * width + xx) * 4 + ch] / 255) * wgt;
+          v += (data[(yy * width + xx) * 4 + (order === "bgr" ? 2 - ch : ch)] / 255) * wgt;
         }
-        out[ch * size * size + y * size + x] = mode === "pm1" ? v * 2 - 1 : v;
+        out[ch * size * size + y * size + x] =
+          mode === "pm1" ? v * 2 - 1 : mode === "raw" ? v * 255 : v;
       }
     }
   }
@@ -108,111 +113,68 @@ function roiMaps(cx: number, cy: number, side: number, angleDeg: number) {
   return inv;
 }
 
-// SSD anchors for BlazeFace short-range at 128x128: strides [8, 16, 16, 16]
-// with per-layer aspect interpolation, grouped while strides stay equal.
-const anchors: Float32Array = (() => {
-  const values: number[] = [];
-  const strides = [8, 16, 16, 16];
-  let idx = 0;
-  while (idx < strides.length) {
-    let last = idx;
-    while (last < strides.length && strides[last] === strides[idx]) last++;
-    const repeats = 2 * (last - idx);
-    const cells = DETECTOR_SIZE / strides[idx];
-    for (let y = 0; y < cells; y++)
-      for (let x = 0; x < cells; x++)
-        for (let r = 0; r < repeats; r++) values.push((x + 0.5) / cells, (y + 0.5) / cells);
-    idx = last;
-  }
-  return Float32Array.from(values);
-})();
-
-interface Detection {
+interface YunetFace {
   score: number;
-  box: [number, number, number, number]; // x1, y1, x2, y2 in pixels
-  keypoints: [number, number][]; // 6 points in pixels
+  box: [number, number, number, number]; // x1, y1, x2, y2 in source pixels
+  keypoints: [number, number][]; // 5 points in source pixels
 }
 
-// Weighted NMS (MediaPipe DetectionToRoi/SSD style): candidates overlapping
-// the top detection are score-averaged instead of discarded.
-function weightedNms(rows: number[][]): number[][] {
-  const remaining = rows.sort((a, b) => b[0] - a[0]);
-  const out: number[][] = [];
-  while (remaining.length) {
-    const top = remaining[0];
-    const [tx1, ty1, tx2, ty2] = [
-      top[1] - top[3] / 2,
-      top[2] - top[4] / 2,
-      top[1] + top[3] / 2,
-      top[2] + top[4] / 2,
-    ];
-    const group: number[][] = [];
-    const rest: number[][] = [];
-    for (const row of remaining) {
-      const x1 = row[1] - row[3] / 2,
-        y1 = row[2] - row[4] / 2,
-        x2 = row[1] + row[3] / 2,
-        y2 = row[2] + row[4] / 2;
-      const inter =
-        Math.max(0, Math.min(x2, tx2) - Math.max(x1, tx1)) *
-        Math.max(0, Math.min(y2, ty2) - Math.max(y1, ty1));
-      const union = (x2 - x1) * (y2 - y1) + (tx2 - tx1) * (ty2 - ty1) - inter;
-      (inter / Math.max(union, 1e-9) > 0.3 ? group : rest).push(row);
-    }
-    const sum = group.reduce((s, row) => s + row[0], 0);
-    const blended = [...top];
-    for (let i = 1; i < top.length; i++)
-      blended[i] = group.reduce((s, row) => s + row[i] * row[0], 0) / sum;
-    out.push(blended);
-    remaining.length = 0;
-    remaining.push(...rest);
-  }
-  return out;
-}
-
-function decodeDetections(
-  regressors: Float32Array,
-  logits: Float32Array,
+// YuNet decode (OpenCV Zoo layout): per stride in {8, 16, 32} the heads are
+// cls/obj scores, bbox (center offsets in cells, log size in strides) and
+// 5-landmark offsets in cells from each cell's corner. Score is
+// sqrt(cls * obj) clamped to [0, 1], then greedy NMS at IoU 0.3.
+function decodeYuNet(
+  outputs: Record<string, OrtTensorLike>,
+  size: number,
   width: number,
   height: number,
-): Detection[] {
-  const scale = DETECTOR_SIZE / Math.max(width, height);
-  const padX = (DETECTOR_SIZE - width * scale) / 2;
-  const padY = (DETECTOR_SIZE - height * scale) / 2;
-  const rows: number[][] = [];
-  for (let i = 0; i < 896; i++) {
-    const score = 1 / (1 + Math.exp(-logits[i]));
-    if (score < 0.5) continue;
-    const ax = anchors[i * 2],
-      ay = anchors[i * 2 + 1];
-    const reg = regressors.subarray(i * 16, i * 16 + 16);
-    const row = [
-      score,
-      reg[0] / DETECTOR_SIZE + ax,
-      reg[1] / DETECTOR_SIZE + ay,
-      reg[2] / DETECTOR_SIZE,
-      reg[3] / DETECTOR_SIZE,
-    ];
-    for (let k = 0; k < 6; k++)
-      row.push(reg[4 + 2 * k] / DETECTOR_SIZE + ax, reg[5 + 2 * k] / DETECTOR_SIZE + ay);
-    rows.push(row);
+): YunetFace[] {
+  const faces: YunetFace[] = [];
+  const sx = width / size;
+  const sy = height / size;
+  for (const stride of [8, 16, 32]) {
+    const cls = outputs[`cls_${stride}`]?.data;
+    const obj = outputs[`obj_${stride}`]?.data;
+    const bbox = outputs[`bbox_${stride}`]?.data;
+    const kps = outputs[`kps_${stride}`]?.data;
+    if (!cls || !obj || !bbox || !kps) continue;
+    const cols = size / stride;
+    for (let index = 0; index < cls.length; index++) {
+      const score = Math.sqrt(
+        Math.min(1, Math.max(0, cls[index])) * Math.min(1, Math.max(0, obj[index])),
+      );
+      if (score < 0.5) continue;
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const cx = (col + bbox[index * 4]) * stride;
+      const cy = (row + bbox[index * 4 + 1]) * stride;
+      const w = Math.exp(bbox[index * 4 + 2]) * stride;
+      const h = Math.exp(bbox[index * 4 + 3]) * stride;
+      faces.push({
+        score,
+        box: [(cx - w / 2) * sx, (cy - h / 2) * sy, (cx + w / 2) * sx, (cy + h / 2) * sy],
+        keypoints: Array.from({ length: 5 }, (_, k) => [
+          (kps[index * 10 + 2 * k] + col) * stride * sx,
+          (kps[index * 10 + 2 * k + 1] + row) * stride * sy,
+        ]) as [number, number][],
+      });
+    }
   }
-  const unletterbox = (nx: number, ny: number): [number, number] => [
-    (nx * DETECTOR_SIZE - padX) / scale,
-    (ny * DETECTOR_SIZE - padY) / scale,
-  ];
-  return weightedNms(rows).map((row) => {
-    const [cx, cy] = unletterbox(row[1], row[2]);
-    const hw = (row[3] * DETECTOR_SIZE) / scale / 2;
-    const hh = (row[4] * DETECTOR_SIZE) / scale / 2;
-    return {
-      score: row[0],
-      box: [cx - hw, cy - hh, cx + hw, cy + hh] as [number, number, number, number],
-      keypoints: Array.from({ length: 6 }, (_, k) =>
-        unletterbox(row[5 + 2 * k], row[6 + 2 * k]),
-      ) as [number, number][],
-    };
-  });
+  faces.sort((a, b) => b.score - a.score);
+  const kept: YunetFace[] = [];
+  for (const face of faces) {
+    const [x1, y1, x2, y2] = face.box;
+    const suppressed = kept.some((other) => {
+      const [ox1, oy1, ox2, oy2] = other.box;
+      const iw = Math.max(0, Math.min(x2, ox2) - Math.max(x1, ox1));
+      const ih = Math.max(0, Math.min(y2, oy2) - Math.max(y1, oy1));
+      const inter = iw * ih;
+      const union = (x2 - x1) * (y2 - y1) + (ox2 - ox1) * (oy2 - oy1) - inter;
+      return inter / Math.max(union, 1e-9) > 0.3;
+    });
+    if (!suppressed) kept.push(face);
+  }
+  return kept;
 }
 
 export function parseCanonical(text: string): Float32Array {
@@ -349,23 +311,24 @@ export async function createFaceEngine(options: FaceEngineOptions): Promise<Face
   async function detect(image: ImageData) {
     if (closed) throw Error("Face engine already closed");
     const { width, height } = image;
-    // Detector letterbox: longest side to 128, centered, normalized [-1, 1].
-    const scale = DETECTOR_SIZE / Math.max(width, height);
-    const padX = (DETECTOR_SIZE - width * scale) / 2;
-    const padY = (DETECTOR_SIZE - height * scale) / 2;
-    const detectorData = sample(
-      image,
-      [1 / scale, 0, -padX / scale, 0, 1 / scale, -padY / scale],
-      DETECTOR_SIZE,
-      "pm1",
-    );
-    const detOut = await detectorSession.run({
-      [detectorSession.inputNames[0]]: tensor(detectorData, DETECTOR_SIZE),
-    });
-    const regressors = detOut[detectorSession.outputNames[0]].data;
-    const logits = detOut[detectorSession.outputNames[1]].data;
-    const detections = decodeDetections(regressors, logits, width, height);
-    const face = detections[0];
+    // YuNet: BGR stretch to a square input, no normalization. The dynamic
+    // graph accepts 320 (normal close-ups) and 640 (small/distant faces);
+    // only escalate when the smaller size finds nothing.
+    let face: YunetFace | undefined;
+    for (const size of DETECTOR_SIZES) {
+      const detectorData = sample(
+        image,
+        [width / size, 0, 0, 0, height / size, 0],
+        size,
+        "raw",
+        "bgr",
+      );
+      const detOut = await detectorSession.run({
+        [detectorSession.inputNames[0]]: tensor(detectorData, size),
+      });
+      face = decodeYuNet(detOut, size, width, height)[0];
+      if (face) break;
+    }
     if (!face) return null;
     // ROI: square crop at 1.5x the box long side, rotated to the eye line.
     const [x1, y1, x2, y2] = face.box;

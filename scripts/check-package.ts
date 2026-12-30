@@ -42,7 +42,7 @@ const required = new Set([
   "build/web/portrait.jpg",
   "build/web/pkg/effect_bridge_bg.wasm",
   "build/web/pkg/effect_bridge_bg.wasm.d.ts",
-  "build/web/vendor/onnx/face_detection_short_range.onnx",
+  "build/web/vendor/onnx/face_detection_yunet_2026may.onnx",
   "build/web/vendor/onnx/face_mesh_Nx3x192x192.onnx",
   "build/web/vendor/onnx/canonical_face_model.obj",
   "build/web/vendor/onnxruntime/ort.wasm.min.mjs",
