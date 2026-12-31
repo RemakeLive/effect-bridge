@@ -78,17 +78,11 @@ export function sequence(
 ) {
   const cache = new Map<number, HTMLImageElement>();
   if (first) cache.set(0, first);
-  let last: HTMLImageElement | undefined,
+  let last = first,
     failed = false;
   return (seconds: number, fps: number) => {
     const n = asset.frames.length;
     const idx = Math.floor(seconds * fps) % n;
-    // Reuse the nearest available frame if the decoder has fallen behind.
-    for (const cached of cache.values())
-      if (cached.complete && cached.naturalWidth) {
-        last = cached;
-        break;
-      }
     const keep = new Set<number>();
     for (let j = 0; j < Math.min(n, 10); j++) {
       const key = (idx + j) % n;
@@ -107,8 +101,10 @@ export function sequence(
       }
     }
     for (const k of cache.keys()) if (!keep.has(k)) cache.delete(k);
-    const current = cache.get(idx);
-    if (current?.complete && current.naturalWidth) last = current;
+    const next = [...keep]
+      .map((key) => cache.get(key))
+      .find((image) => !image?.complete || image.naturalWidth);
+    if (next?.complete) last = next;
     return last;
   };
 }
