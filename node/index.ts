@@ -19,7 +19,10 @@ export interface EditorOptions {
   port?: number;
   /** A trusted directory containing a prepared Effect Bridge editor. */
   webRoot?: string | URL;
-  /** Directory containing the optional vendor, live-gifts and library subdirectories. */
+  /**
+   * Directory containing the optional vendor, live-gifts and library subdirectories.
+   * Its files take precedence. The editor files are used for any that it does not include.
+   */
   assetsRoot?: string | URL;
   /** Attach a gift listener for the lifetime of this editor. Disabled by default. */
   gifts?: GiftEmitter;
@@ -47,14 +50,24 @@ const types: Record<string, string> = {
   ".mp4": "video/mp4",
   ".webm": "video/webm",
 };
-// Do not expose the rest of the source tree as a fallback for unbuilt paths.
-async function findFile(root: string, assets: string | undefined, path: string): Promise<string> {
-  const mount = assets && /^\/(vendor|live-gifts|library)\//.exec(path)?.[1];
-  const base = mount ? resolve(assets, mount) : root;
-  const relative = mount ? path.slice(mount.length + 2) : path === "/" ? "index.html" : "." + path;
+async function findInside(base: string, relative: string): Promise<string> {
   const file = await realpath(resolve(base, relative));
   if (!file.startsWith(base + sep)) throw Error("Outside editor root");
   return file;
+}
+
+// Do not expose the rest of the source tree as a fallback for unbuilt paths.
+async function findFile(root: string, assets: string | undefined, path: string): Promise<string> {
+  const mount = assets && /^\/(vendor|live-gifts|library)\//.exec(path)?.[1];
+  if (mount) {
+    try {
+      return await findInside(resolve(assets, mount), path.slice(mount.length + 2));
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
+    }
+  }
+  return findInside(root, path === "/" ? "index.html" : "." + path);
 }
 
 /** Serve the editor over IPv4 loopback. A host can supply its own gift emitter. */

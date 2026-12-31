@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { once, EventEmitter } from "node:events";
 import { test } from "bun:test";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocket } from "ws";
@@ -202,6 +202,49 @@ test("the editor mounts optional asset directories without serving the TypeScrip
       assert.equal((await read("index.ts")).status, 404);
       for (const mount of ["library", "live-gifts", "vendor"])
         assert.equal(await (await read(mount + "/fixture.txt")).text(), mount);
+    } finally {
+      await editor.close();
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a partial asset directory overrides packaged files without hiding the rest", async () => {
+  const root = await mkdtemp(join(tmpdir(), "effect-bridge-partial-"));
+  const webRoot = join(root, "build");
+  const assetsRoot = join(root, "custom");
+  const outside = join(root, "outside");
+  try {
+    for (const path of [
+      join(webRoot, "vendor/onnx"),
+      join(webRoot, "live-gifts/linked"),
+      join(assetsRoot, "live-gifts"),
+      outside,
+    ])
+      await mkdir(path, { recursive: true });
+    await writeFile(join(webRoot, "index.html"), "<!doctype html>");
+    await writeFile(join(webRoot, "vendor/onnx/mesh.onnx"), "packaged model");
+    await writeFile(join(webRoot, "live-gifts/catalog.json"), "packaged catalog");
+    await writeFile(join(webRoot, "live-gifts/linked/gift.png"), "packaged gift");
+    await writeFile(join(assetsRoot, "live-gifts/catalog.json"), "custom catalog");
+    await writeFile(join(assetsRoot, "index.ts"), "private source");
+    await writeFile(join(outside, "gift.png"), "private file");
+    await symlink(outside, join(assetsRoot, "live-gifts/linked"), "junction");
+    const editor = await startEditor({ webRoot, assetsRoot });
+    try {
+      const read = (name: string) => fetch(new URL(name, editor.url));
+      assert.equal(await (await read("vendor/onnx/mesh.onnx")).text(), "packaged model");
+      assert.equal(await (await read("live-gifts/catalog.json")).text(), "custom catalog");
+      for (const name of [
+        "vendor/onnx/missing.onnx",
+        "live-gifts/missing.png",
+        "library/missing.png",
+        "index.ts",
+        "live-gifts/..%2findex.ts",
+        "live-gifts/linked/gift.png",
+      ])
+        assert.equal((await read(name)).status, 404, name);
     } finally {
       await editor.close();
     }
