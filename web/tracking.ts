@@ -91,6 +91,11 @@ async function initialize(
   onnxBaseUrl?: string,
   ortBaseUrl?: string,
 ): Promise<Tracker> {
+  // Keep inference resolution independent of capture/recording resolution.
+  // Mask generation always uses the entire input.
+  const frame = surface();
+  const output = segment ? surface() : null;
+  let crop: CanvasRenderingContext2D | undefined;
   let landmarker: FaceLandmarker | undefined;
   let recovery: FaceLandmarker | undefined;
   let segmenter: ImageSegmenter | undefined;
@@ -152,6 +157,8 @@ async function initialize(
       );
       const files = await vision.FilesetResolver.forVisionTasks(`${root}wasm`);
       if (face && !faceEngine) {
+        crop = surface();
+        crop.canvas.width = crop.canvas.height = 256;
         const options = {
           baseOptions: modelLoader
             ? { modelAssetBuffer: await modelLoader("face") }
@@ -200,12 +207,6 @@ async function initialize(
 
   if (faceEngine) queue = createFaceQueue(faceEngine);
 
-  // Keep inference resolution independent of capture/recording resolution.
-  // Mask generation always uses the entire input.
-  const crop = landmarker ? surface() : null;
-  if (crop) crop.canvas.width = crop.canvas.height = 256;
-  const frame = surface();
-  const output = segment ? surface() : null;
   let pixels: ImageData | undefined;
 
   function copyMask({ confidenceMasks }: ImageSegmenterResult) {
